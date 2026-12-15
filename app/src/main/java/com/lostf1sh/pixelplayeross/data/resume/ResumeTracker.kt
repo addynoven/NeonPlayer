@@ -44,6 +44,12 @@ class ResumeTracker @Inject constructor(
         }
     }
 
+    /** The session switched to another player (crossfade): follow it without seeking. */
+    fun rebind(player: Player) {
+        lastMediaId = player.currentMediaItem?.mediaId?.takeIf { it.isNotBlank() }
+        onIsPlayingChanged(player.isPlaying, player)
+    }
+
     fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int, player: Player) {
         val previous = lastMediaId
         val current = mediaItem?.mediaId?.takeIf { it.isNotBlank() }

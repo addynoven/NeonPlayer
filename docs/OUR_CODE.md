@@ -115,7 +115,7 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/screens/SettingsCategoryScreen.kt` | 2 | NEON hooks: our junk-filter switch (Library > Filtering) and our playback switches. |
 | `data/database/PixelPlayerDatabase.kt` | 4 | NEON: registers `SongResumeEntity` and `songResumeDao()`, and bumps the Room version 7 to 8. **Hot** (Room). |
 | `di/AppModule.kt` | 1 | NEON: adds `MIGRATION_7_8` (defined in `data/resume/SongResume.kt`) to the migration list. |
-| `data/service/MusicService.kt` | 4 | NEON: injects `ResumeTracker` and calls it from `onIsPlayingChanged` and `onMediaItemTransition`. |
+| `data/service/MusicService.kt` | 5 | NEON: injects `ResumeTracker` and calls it from `onIsPlayingChanged`, `onMediaItemTransition` and `publishMediaSessionPlayer`. |
 | `data/listenbrainz/ScrobbleManager.kt` | 2 | NEON: incognito gate in `onSessionFinalized` and `onPlayingNow`. |
 | `data/repository/MusicRepositoryImpl.kt` | 1 | NEON: incognito gate in `addSearchHistoryItem`. |
 | `presentation/viewmodel/ListeningStatsTracker.kt` | 1 | NEON: incognito gate on the history and stats write (condition of the `listened >= MIN_SESSION_LISTEN_MS` block). |

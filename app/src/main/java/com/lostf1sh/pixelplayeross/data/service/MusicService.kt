@@ -362,6 +362,7 @@ class MusicService : MediaSessionService() {
             val wrappedPlayer = wrapSessionPlayer(player)
             session.player = wrappedPlayer
             wrappedPlayer.addListener(playerListener)
+            neonResumeTracker.rebind(player) // NEON: follow the new session player
         }
 
         Timber.tag("MusicService").d(logMessage)
