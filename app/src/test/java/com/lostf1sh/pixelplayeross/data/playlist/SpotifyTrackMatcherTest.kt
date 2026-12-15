@@ -116,6 +116,51 @@ class SpotifyTrackMatcherTest {
         assertEquals("Shape of You", SpotifyTrackMatcher.retryQuery(track))
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "Blinding Lights, The Weeknd, The Weeknd - Blinding Lights (Official Audio), The Weeknd",
+        "Starboy, The Weeknd, The Weeknd - Starboy ft. Daft Punk (Official Video), TheWeekndVEVO",
+        "One Dance, Drake, Drake - One Dance (Lyrics) ft. Wizkid & Kyla, Drake",
+        "Perfect, Ed Sheeran, Ed Sheeran - Perfect (Official Music Video), Ed Sheeran",
+        "Perfect, Ed Sheeran, Perfect, Ed Sheeran - Topic",
+        "Die With A Smile, Lady Gaga, Lady Gaga - Die With A Smile (Official Music Video), Lady Gaga",
+        "Die With A Smile, Lady Gaga, Die With A Smile Official Video, Lady Gaga"
+    )
+    fun `accepts uploads titled with the artist prefix or trailing tags (the 47 misses)`(
+        title: String, artist: String, candidate: String, channel: String
+    ) {
+        assertTrue(SpotifyTrackMatcher.accepts(track(title, artist), candidate, channel))
+    }
+
+    @Test
+    fun `guest credits and remaster suffixes on the Spotify title are ignored`() {
+        val song = track("Starboy (feat. Daft Punk)", "The Weeknd")
+        assertTrue(SpotifyTrackMatcher.accepts(song, "The Weeknd - Starboy", "The Weeknd"))
+        val remaster = track("Don't Stop Me Now - Remastered 2011", "Queen")
+        assertTrue(SpotifyTrackMatcher.accepts(remaster, "Don't Stop Me Now", "Queen Official"))
+    }
+
+    @Test
+    fun `stripping the artist does not let a different song through`() {
+        val love = track("Love", "Taylor Swift")
+        assertFalse(SpotifyTrackMatcher.accepts(love, "Taylor Swift - Love Story", "Taylor Swift"))
+        assertFalse(SpotifyTrackMatcher.accepts(track("Perfect", "Ed Sheeran"), "Ed Sheeran - Perfect (Remix)", "Ed Sheeran"))
+    }
+
+    @Test
+    fun `rejection explains why a candidate is turned down`() {
+        val reason = SpotifyTrackMatcher.rejection(shapeOfYou, "Shape of You", "Some Cover Band")
+        assertTrue(reason!!.startsWith("artist mismatch"))
+        assertEquals(null, SpotifyTrackMatcher.rejection(shapeOfYou, "Shape of You", "Ed Sheeran"))
+    }
+
+    @Test
+    fun `query forms are artist title, title artist and artist dash title`() {
+        assertEquals("Ed Sheeran Perfect", SpotifyTrackMatcher.primaryQuery(shapeOfYou.copy(title = "Perfect")))
+        assertEquals("Perfect Ed Sheeran", SpotifyTrackMatcher.swappedQuery(shapeOfYou.copy(title = "Perfect")))
+        assertEquals("Ed Sheeran - Perfect", SpotifyTrackMatcher.dashedQuery(shapeOfYou.copy(title = "Perfect")))
+    }
+
     private fun track(title: String, vararg artists: String) = SpotifyPlaylistTrack(
         title = title,
         artists = artists.toList(),

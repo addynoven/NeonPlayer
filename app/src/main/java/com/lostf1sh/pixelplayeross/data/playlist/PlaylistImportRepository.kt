@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -274,21 +275,47 @@ class PlaylistImportRepository @Inject constructor(
     }
 
     private suspend fun resolve(track: SpotifyPlaylistTrack, relaxed: Boolean): TrackResult {
-        val query = if (relaxed) SpotifyTrackMatcher.retryQuery(track) else SpotifyTrackMatcher.primaryQuery(track)
-        val candidates = youtubeMusicRepository.searchSongs(query).getOrElse { error ->
-            Timber.w(error, "YouTube search failed for a Spotify track")
-            return TrackResult.Missed(MissedTrack(track, MissReason.SEARCH_FAILED))
-        }
-        val match = candidates
-            .take(if (relaxed) RETRY_CANDIDATES else FIRST_CANDIDATES)
-            .firstOrNull { song ->
-                SpotifyTrackMatcher.accepts(track, song.title, "${song.artist} ${song.displayArtist}")
-            }
-        return if (match != null) {
-            TrackResult.Matched(track, match)
+        val queries = if (relaxed) {
+            listOf(SpotifyTrackMatcher.retryQuery(track), SpotifyTrackMatcher.dashedQuery(track))
         } else {
-            TrackResult.Missed(MissedTrack(track, MissReason.NOT_FOUND))
+            listOf(SpotifyTrackMatcher.primaryQuery(track), SpotifyTrackMatcher.swappedQuery(track))
+        }.distinct()
+        val limit = if (relaxed) RETRY_CANDIDATES else FIRST_CANDIDATES
+        var failedSearches = 0
+        for (query in queries) {
+            val candidates = searchWithRetry(query)
+            if (candidates == null) {
+                failedSearches++
+                continue
+            }
+            val checked = candidates.take(limit)
+            var match: Song? = null
+            for (song in checked) {
+                val why = SpotifyTrackMatcher.rejection(track, song.title, "${song.artist} ${song.displayArtist}")
+                Timber.d(
+                    "Spotify match '%s' | %s | q='%s' candidate '%s' / '%s': %s",
+                    track.title, track.artists.joinToString(), query, song.title, song.artist, why ?: "ACCEPTED"
+                )
+                if (why == null) { match = song; break }
+            }
+            Timber.d("Spotify match '%s': q='%s' %d results, %s", track.title, query, candidates.size, if (match != null) "matched" else "none accepted")
+            if (match != null) return TrackResult.Matched(track, match)
         }
+        // Only blame the search when every query failed; otherwise YouTube answered and had nothing.
+        return TrackResult.Missed(
+            MissedTrack(track, if (failedSearches == queries.size) MissReason.SEARCH_FAILED else MissReason.NOT_FOUND)
+        )
+    }
+
+    /** One search, retried once after a short pause. Null when both attempts failed. */
+    private suspend fun searchWithRetry(query: String): List<Song>? {
+        repeat(2) { attempt ->
+            val result = youtubeMusicRepository.searchSongs(query)
+            result.getOrNull()?.let { return it }
+            Timber.w(result.exceptionOrNull(), "YouTube search failed (attempt %d) for '%s'", attempt + 1, query)
+            if (attempt == 0) delay(SEARCH_RETRY_DELAY_MS)
+        }
+        return null
     }
 
     private fun mutate(transform: (PlaylistImportProgress) -> PlaylistImportProgress) {
@@ -316,6 +343,7 @@ class PlaylistImportRepository @Inject constructor(
         /** A Spotify import searches YouTube per track; this keeps a very long list bounded. */
         const val MAX_SPOTIFY_TRACKS = 100
         private const val MATCH_CONCURRENCY = 3
+        private const val SEARCH_RETRY_DELAY_MS = 700L
         private const val FIRST_CANDIDATES = 5
         private const val RETRY_CANDIDATES = 10
     }

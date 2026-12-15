@@ -8,7 +8,9 @@ import java.util.Locale
  *
  * The rule is deliberately strict. A wrong match is worse than a gap in the playlist, so
  * anything doubtful is rejected and counted as not found:
- *  - the titles must agree (Dice similarity over word tokens, at least 0.7);
+ *  - the titles must agree (Dice similarity over word tokens, at least 0.7) once the track's own
+ *    artist names ("Ed Sheeran - Perfect") and tags like (feat. X), "- Remastered 2011" and
+ *    "Official Video" are stripped from both sides;
  *  - a variant the Spotify title does not name (remix, cover, live, karaoke, slowed …) is rejected;
  *  - one of the track's artists must appear in the result's channel or artist text;
  *  - a track with no artist metadata only matches an exact normalized title.
@@ -25,6 +27,14 @@ object SpotifyTrackMatcher {
     private val DECORATION = Regex(
         "[(\\[][^)\\]]*\\b(official|lyrics?|audio|video|hd|hq|mv|visualizer|remaster(ed)?)\\b[^)\\]]*[)\\]]"
     )
+    /** "(feat. X)", "[ft. X]", "(with X)": guest credits that Spotify and YouTube spell differently. */
+    private val GUEST_BRACKET = Regex("[(\\[]\\s*(feat|ft|featuring|with)\\b[^)\\]]*[)\\]]")
+    /** " feat. X" left unbracketed. */
+    private val GUEST_TAIL = Regex("\\s(feat|ft|featuring)\\.?\\s.*$")
+    /** "- Remastered 2011", "- 2011 Remaster", "- Radio Edit" style Spotify suffixes. */
+    private val REMASTER_SUFFIX = Regex("\\s-\\s[^-]*remaster(ed)?[^-]*$")
+    /** Unbracketed trailing "Official Video", "Lyrics", "HD". */
+    private val TRAILING_NOISE = Regex("(\\s(official|music|video|audio|lyrics?|visualizer|hd|hq|mv))+$")
     private val NON_TEXT = Regex("[^\\p{L}\\p{Nd} ]")
     private val SPACES = Regex("\\s+")
 
@@ -37,24 +47,56 @@ object SpotifyTrackMatcher {
     /** Query for the retry pass: the bare title, so a wrong artist spelling cannot hide the track. */
     fun retryQuery(track: SpotifyPlaylistTrack): String = track.title.trim()
 
-    fun accepts(track: SpotifyPlaylistTrack, candidateTitle: String, candidateArtistText: String): Boolean {
-        val expected = normalize(track.title)
-        val candidate = normalize(candidateTitle)
-        if (expected.isEmpty() || candidate.isEmpty()) return false
+    /** Second-form query: "title artist". */
+    fun swappedQuery(track: SpotifyPlaylistTrack): String =
+        listOfNotNull(track.title, track.artists.firstOrNull()).joinToString(" ").trim()
 
-        if (track.artists.isEmpty()) return expected == candidate
-        if (!titlesAgree(expected, candidate)) return false
-        if (hasUnnamedVariant(expected, candidate)) return false
-        return artistAgrees(track.artists, candidateArtistText)
+    /** Third-form query: "artist - title". */
+    fun dashedQuery(track: SpotifyPlaylistTrack): String =
+        listOfNotNull(track.artists.firstOrNull(), track.title).joinToString(" - ").trim()
+
+    fun accepts(track: SpotifyPlaylistTrack, candidateTitle: String, candidateArtistText: String): Boolean =
+        rejection(track, candidateTitle, candidateArtistText) == null
+
+    /** Why a candidate is not the track, or null when it is. Used for the import debug log. */
+    fun rejection(track: SpotifyPlaylistTrack, candidateTitle: String, candidateArtistText: String): String? {
+        val expected = normalize(track.title)
+        val candidate = stripArtists(normalize(candidateTitle), track.artists)
+        if (expected.isEmpty() || candidate.isEmpty()) return "blank title"
+
+        if (track.artists.isEmpty()) return if (expected == candidate) null else "no artist, titles differ"
+        if (!titlesAgree(expected, candidate)) return "title mismatch ('$expected' vs '$candidate')"
+        if (hasUnnamedVariant(expected, candidate)) return "unnamed variant in '$candidate'"
+        if (!artistAgrees(track.artists, candidateArtistText)) return "artist mismatch ('$candidateArtistText')"
+        return null
     }
 
-    /** Lowercases, drops YouTube decorations and punctuation, collapses spaces. */
+    /** Lowercases, drops YouTube decorations, guest credits and punctuation, collapses spaces. */
     fun normalize(raw: String): String = raw
         .lowercase(Locale.ROOT)
         .replace(DECORATION, " ")
+        .replace(GUEST_BRACKET, " ")
+        .replace(REMASTER_SUFFIX, "")
+        .replace(GUEST_TAIL, "")
         .replace(NON_TEXT, " ")
         .replace(SPACES, " ")
         .trim()
+        .replace(TRAILING_NOISE, "")
+        .trim()
+
+    /** "ed sheeran perfect" -> "perfect": YouTube uploads often prefix or suffix the artist. */
+    private fun stripArtists(candidate: String, artists: List<String>): String {
+        var result = candidate
+        for (artist in artists) {
+            val name = normalize(artist)
+            if (name.isEmpty()) continue
+            val prefixed = result.removePrefix("$name ")
+            if (prefixed != result && prefixed.isNotBlank()) { result = prefixed; continue }
+            val suffixed = result.removeSuffix(" $name")
+            if (suffixed != result && suffixed.isNotBlank()) result = suffixed
+        }
+        return result
+    }
 
     private fun titlesAgree(expected: String, candidate: String): Boolean {
         if (expected == candidate) return true
