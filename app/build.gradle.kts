@@ -17,7 +17,7 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-// NEON: Last.fm and Discord keys. Read from gradle.properties, local.properties or the environment; empty by default (docs/LASTFM_DISCORD_SETUP.md).
+// NEON: Discord key. Read from gradle.properties, local.properties or the environment; empty by default (docs/DISCORD_SETUP.md).
 val neonLocalProperties = Properties().apply {
     val propFile = rootProject.file("local.properties")
     if (propFile.exists()) propFile.inputStream().use { load(it) }
@@ -95,8 +95,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "LASTFM_API_KEY", "\"${neonKey("LASTFM_API_KEY")}\"") // NEON
-        buildConfigField("String", "LASTFM_SECRET", "\"${neonKey("LASTFM_SECRET")}\"") // NEON
         buildConfigField("String", "DISCORD_APP_ID", "\"${neonKey("DISCORD_APP_ID")}\"") // NEON
     }
 

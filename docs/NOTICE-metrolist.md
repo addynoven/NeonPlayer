@@ -8,13 +8,6 @@ to compile here; the UI is NeonPlayer's own.
 | NeonPlayer file | Ported from (Metrolist, commit `7e91a90`) | What |
 | --- | --- | --- |
 | `app/src/main/java/com/lostf1sh/pixelplayeross/data/shelves/LocalHomeShelves.kt` | `shared/.../db/daos/SongDao.kt` (`quickPicks`, `forgottenFavorites`, `mostPlayedSongs`), `shared/.../viewmodels/HomeViewModel.kt` (`classicQuickPicks`, Keep listening = most played, last 30 days, 20 songs), `shared/.../ui/screens/HomeShelfBuilder.kt` (shelf order, de-duplication, minimum of 5 for Keep listening) | Local Home shelves: Keep listening, Quick picks, Forgotten favorites |
-||||||| ee8c73816
-NeonPlayer ports logic from [Metrolist](https://github.com/MetrolistGroup/Metrolist)
-(Copyright (C) Metrolist contributors, GPL-3.0, the same licence as NeonPlayer). Every ported file
-keeps a header naming the original files, and says "Ported from Metrolist (GPL-3.0)". Only the logic
-is ported; the screens are NeonPlayer's own.
-
-Each worker appends its entries below. Keep every entry on a merge conflict.
 
 ## YouTube radio and autoplay
 
@@ -26,24 +19,11 @@ Ported from Metrolist (GPL-3.0). Original files are in `MetrolistGroup/Metrolist
 | `data/youtube/YouTubeRadioModels.kt` | `shared/.../model/RadioQueuePage.kt`, `RadioRecommendationHistory.kt`, `androidApp/.../playback/RadioQueueBootstrap.kt` |
 | `data/youtube/YouTubeRadioClient.kt` | `YouTubeRepository.kt` (`startRadio`, `startRadioQueue`, `continueRadioQueue`, `nextResponse`) and `MetrolistGroup/innertubex` (`InnerTube.next`, `NextBody`) |
 | `data/youtube/YouTubeRadioController.kt` | Flow of `androidApp/.../playback/AndroidQueueCoordinator.kt` (`playSongRadio`, `bootstrapRecommendations`), reimplemented around our player |
-||||||| ee8c73816
-NeonPlayer is GPL-3.0, the same licence as [Metrolist](https://github.com/MetrolistGroup/Metrolist)
-(GPL-3.0). The files below are ports of Metrolist code (copied logic, adapted to compile here).
-Each ported file carries Metrolist's header ("Metrolist Project (C) 2026, Licensed under GPL-3.0")
-and a "Ported from Metrolist (GPL-3.0)" line naming its source. UI is not ported: screens use
-NeonPlayer's own components and theme.
 
-Ported from Metrolist at commit `7e91a904a9b49ba223d88cac7e2fb50e5caae7ca`.
-
-## Last.fm scrobbling and Discord Rich Presence
+## Discord Rich Presence
 
 | NeonPlayer file (under `app/src/main/java/com/lostf1sh/pixelplayeross/`) | Metrolist source (under `shared/src/commonMain/kotlin/com/metrolist/shared/`) |
 | --- | --- |
-| `data/lastfm/LastFmApi.kt` | `api/lastfm/LastFM.kt` |
-| `data/lastfm/LastFmProtocol.kt` | `api/lastfm/LastFM.kt` (signature, response validation) |
-| `data/lastfm/ScrobbleApiException.kt` | `api/ScrobbleApiException.kt`, `api/ScrobbleHttp.kt` |
-| `data/lastfm/LastFmScrobbler.kt`, `LastFmScrobbleRules.kt` | `scrobble/ScrobbleManager.kt` |
-| `data/lastfm/PendingScrobbleQueue.kt` | `scrobble/PendingScrobbleStore.kt` |
 | `data/discord/DiscordGateway.kt` | `discord/DiscordGateway.kt` |
 | `data/discord/DiscordPresence.kt` | `discord/DiscordPresence.kt`, `DiscordPlaybackTimestamps.kt`, `DiscordReconnectStrategy.kt` |
 | `data/discord/DiscordPresenceSender.kt` | `discord/DiscordPresenceSender.kt` |
@@ -52,13 +32,6 @@ Ported from Metrolist at commit `7e91a904a9b49ba223d88cac7e2fb50e5caae7ca`.
 | `data/discord/DiscordExternalAssets.kt` | `discord/DiscordExternalAssets.kt` |
 | `data/discord/DiscordSuperProperties.kt` | `discord/DiscordSuperProperties.kt` and its Android actual |
 | `data/discord/DiscordTokenStore.kt` | `discord/DiscordTokenStore.kt`, `DiscordAuthSessionStore.kt` |
-
-Metrolist's `lastfm.properties` keys are **not** used.
-||||||| ee8c73816
-NeonPlayer is GPL-3.0, the same licence as [Metrolist](https://github.com/MetrolistGroup/Metrolist)
-(`MetrolistGroup/Metrolist`). Files below were ported from it. Each ported file keeps Metrolist's
-copyright header and a "Ported from Metrolist (GPL-3.0)" line. Other workers append their own
-entries; keep every entry when resolving merge conflicts.
 
 ## Canvas and content filters
 
@@ -77,13 +50,6 @@ External data and services these features use (not Metrolist code, listed for tr
 
 - The AI artist list is the community [AiSList](https://github.com/Override92/AiSList), licensed CC BY-NC 4.0. It is downloaded at run time and never bundled.
 - Spotify canvas clips come from public indexes (`regional.canvasstore.slnode.spicylyrics.org`, `canvas.auramusic.site`) that Metrolist also uses.
-||||||| ee8c73816
-NeonPlayer ports logic from [Metrolist](https://github.com/MetrolistGroup/Metrolist)
-(Copyright (C) Metrolist contributors, GPL-3.0, the same licence as NeonPlayer). Every ported file
-keeps a header naming the original files, and says "Ported from Metrolist (GPL-3.0)". Only the logic
-is ported; the screens are NeonPlayer's own.
-
-Each worker appends its entries below. Keep every entry on a merge conflict.
 
 ## Online YouTube Music Home, artist and album pages, "Similar to" rows
 
@@ -98,14 +64,6 @@ NeonPlayer files are under `app/src/main/java/com/lostf1sh/pixelplayeross/data/y
 | `YtMusicClient.kt` | `innertubex` `InnerTube.kt` (`browse`, `next`, `ytClient`, `fetchHomepageVisitorData`), `models/YouTubeClient.kt` (`WEB_REMIX`, `toContext`), `models/Context.kt`, `pages/InnerTubePages.kt` | Same WEB_REMIX client, headers, request body and visitor-data bootstrap; anonymous only; OkHttp instead of Ktor. |
 | `YtHomeFeed.kt` | `shared/.../viewmodels/HomeViewModel.kt` (`findSectionsByBrowseId`, `findQuickPickSongs`, `newReleasesFrom`, `findMoodsAndGenresByBrowseId`, `findSimilarRecommendations`, `classicQuickPicks`), `model/HomeSectionPolicy.kt`, `db/daos/SongDao.kt` (`quickPicks` ranking), `utils/ArtworkUrl.kt` (size suffix) | Shelf classification by "more" browse id, quick picks ranking by number of referring seeds, shuffle and cap of 20. |
 | `YtMusicHomeRepository.kt` | `HomeViewModel.kt` (`loadHomeData`, `loadMoreSections`, explore and charts sections, local keep-listening and forgotten-favourite seeds), `api/YouTubeBrowseOperations.kt` (`getHomePageData`), `api/YouTubeRepository.kt` (`startRadioQueue` mix id `RDAMVM<id>`) | Home + explore + charts merge, continuation paging, personal rows from our `song_engagements` table instead of Metrolist's event table. |
-||||||| ee8c73816
-NeonPlayer ports logic from [Metrolist](https://github.com/MetrolistGroup/Metrolist), which is
-licensed under GPL-3.0, the same licence as NeonPlayer. Each ported file keeps Metrolist's
-copyright header and adds the line "Ported from Metrolist (GPL-3.0)". The user interface is
-NeonPlayer's own.
-
-Copyright: Metrolist Project (C) 2026, "Licensed under GPL-3.0 | See git history for contributors"
-(<https://github.com/MetrolistGroup/Metrolist/graphs/contributors>).
 
 ## Lyrics sources and translation
 

@@ -1,23 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="neon_disconnect">Disconnect</string>
-    <string name="neon_scrobble_paused_incognito">Scrobbling and Discord presence are paused while Incognito is on</string>
+    <string name="neon_scrobble_paused_incognito">Discord presence are paused while Incognito is on</string>
 
-    <string name="neon_lastfm_title">Last.fm</string>
-    <string name="neon_lastfm_description">Scrobble what you play to your Last.fm profile. Songs you could not send offline are kept and sent later</string>
-    <string name="neon_lastfm_unavailable">Last.fm is not available in this build: it has no Last.fm API key</string>
-    <string name="neon_lastfm_connect">Connect Last.fm</string>
-    <string name="neon_lastfm_reconnect">Sign in again</string>
-    <string name="neon_lastfm_connected_as">Connected as %1$s</string>
-    <string name="neon_lastfm_needs_reauth">Your Last.fm session expired. Sign in again to keep scrobbling</string>
-    <string name="neon_lastfm_pending">%1$d scrobbles waiting to be sent</string>
-    <string name="neon_lastfm_dialog_title">Sign in to Last.fm</string>
-    <string name="neon_lastfm_dialog_body">Your password is sent to Last.fm only to get a session key. It is not stored</string>
-    <string name="neon_lastfm_username">Username</string>
-    <string name="neon_lastfm_password">Password</string>
-    <string name="neon_lastfm_err_credentials">Wrong username or password</string>
-    <string name="neon_lastfm_err_connection">Could not reach Last.fm. Check your connection</string>
-    <string name="neon_lastfm_err_service">Last.fm could not sign you in. Try again later</string>
 
     <string name="neon_discord_title">Discord Rich Presence</string>
     <string name="neon_discord_description">Show the song you are playing on your Discord profile</string>

@@ -254,7 +254,7 @@ internal fun NeonYtMoodGrid(title: String, links: List<BrowseLink>, actions: Neo
             rows = GridCells.Fixed(3),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(3 * 52.dp + 2 * 8.dp),
+                .height(172.dp),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

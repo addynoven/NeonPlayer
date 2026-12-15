@@ -189,7 +189,7 @@ class DiscordPresenceController @Inject constructor(
 
     // --- Reconcile -------------------------------------------------------------------------
 
-    private suspend fun reconcile() = mutex.withLock {
+    private suspend fun reconcile(): Unit = mutex.withLock {
         val snap = snapshot
         val wanted = isConfigured && accessToken != null && IncognitoGate.canRecord() && snap != null
         if (!wanted) {

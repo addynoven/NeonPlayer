@@ -53,26 +53,20 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/di/NeonModule.kt` | Hilt binding for `SongResumeDao`, so `AppModule.kt` only gets the migration line. |
 | `pp/presentation/neon/IncognitoBadge.kt`, `test/data/neon/IncognitoGateTest.kt` | The small "Incognito" pill shown while the mode is on (tap to turn off), and the gate test. |
 | `pp/data/shelves/LocalHomeShelves.kt`, `pp/presentation/neon/shelves/` (`NeonLocalShelvesViewModel.kt`, `NeonLocalHomeShelves.kt`), `app/src/main/res/values/strings_neon_shelves.xml`, `test/data/shelves/LocalHomeShelvesTest.kt`, `docs/NOTICE-metrolist.md` | Local Home shelves (Keep listening, Quick picks, Forgotten favorites) ported from Metrolist over our play history and engagement stats. Licence entries in `docs/NOTICE-metrolist.md`. |
-||||||| ee8c73816
 | `pp/data/youtube/YouTubeRadio*.kt` (Parser, Models, Client, Controller, Songs, Settings), `pp/presentation/neon/NeonRadio.kt`, `pp/presentation/neon/NeonRadioUi.kt`, `app/src/main/res/values/strings_neon_radio.xml`, `docs/NOTICE-metrolist.md`, `test/data/youtube/YouTubeRadio*Test.kt`, `app/src/test/resources/youtube/next_radio_*.json` | YouTube radio ("Start radio" in the song menu) and the autoplay refill, ported from Metrolist (see the notice). The JSON files are real `/next` answers, trimmed. |
-||||||| ee8c73816
-| `pp/data/lastfm/` (`LastFmApi.kt`, `LastFmProtocol.kt`, `LastFmScrobbler.kt`, `LastFmScrobbleRules.kt`, `PendingScrobbleQueue.kt`, `LastFmAccountStore.kt`, `ScrobbleApiException.kt`), `test/data/lastfm/` | Last.fm scrobbling ported from Metrolist: login (`auth.getMobileSession`), now playing, scrobble, and an offline queue kept in a JSON file (`files/neon_lastfm_pending.json`) so no Room migration is needed. Fed by the `ScrobbleManager` hooks. |
 | `pp/data/discord/` (gateway, presence, auth, external assets, controller, `DiscordAuthCallbackActivity.kt`), `test/data/discord/` | Discord Rich Presence ported from Metrolist: OAuth2 PKCE sign-in, gateway over OkHttp, throttled presence. Driven by the `ResumeTracker` player hooks. |
-| `pp/presentation/neon/NeonScrobbleAccounts.kt`, `app/src/main/res/values/strings_neon_scrobble.xml` | One Accounts card for Last.fm and Discord (our own Material 3 card, sign-in dialog). |
-| `docs/NOTICE-metrolist.md`, `docs/LASTFM_DISCORD_SETUP.md` | Which files are ported from Metrolist (GPL-3.0), and the keys the owner must supply. |
-||||||| ee8c73816
+| `pp/presentation/neon/NeonScrobbleAccounts.kt`, `app/src/main/res/values/strings_neon_scrobble.xml` | One Accounts card for Discord Rich Presence (our own Material 3 card). |
+| `docs/NOTICE-metrolist.md`, `docs/DISCORD_SETUP.md` | Which files are ported from Metrolist (GPL-3.0), and the keys the owner must supply. |
 | `pp/data/canvas/`, `pp/data/canvas/spotify/` | Canvas (looping artwork video behind the player), ported from Metrolist: Apple Music animated covers, Spotify Canvas, OkHttp wrapper and the repository that tries the sources. See `docs/NOTICE-metrolist.md`. |
 | `pp/data/youtube/filter/` | Explicit-only, SFW and hide-AI filters for YouTube search, ported from Metrolist: flag parser, AI blocklist and the filter service. |
 | `pp/data/neon/NeonContentSettings.kt` | Switches for Canvas and the YouTube filters (SharedPreferences `neon_content_settings`, all default off). |
 | `pp/presentation/neon/NeonCanvasBackdrop.kt`, `pp/presentation/neon/NeonContentSettingsItems.kt`, `app/src/main/res/layout/neon_canvas_player_view.xml`, `app/src/main/res/values/strings_neon_content.xml` | Canvas view (muted looping ExoPlayer on a TextureView) and the four settings switches. |
 | `test/data/canvas/`, `test/data/youtube/filter/`, `app/src/test/resources/canvas/`, `app/src/test/resources/youtube/` | Tests for the above with captured Apple Music, Spotify-index and YouTube Music responses. |
 | `docs/NOTICE-metrolist.md` | Licence notice listing every file ported from Metrolist. |
-||||||| ee8c73816
 | `pp/data/youtube/innertube/` (`YtMusicPageParser.kt`, `YtMusicModels.kt`, `YtMusicClient.kt`, `YtHomeFeed.kt`, `YtMusicHomeRepository.kt`, `YtSongMapper.kt`, `NeonHomePrefs.kt`) | Ported Metrolist InnerTube browse client and parsers (anonymous WEB_REMIX): Home with continuations, explore, charts, moods and genres, artist and album pages, radio for quick picks. See `docs/NOTICE-metrolist.md`. |
 | `pp/presentation/youtube/home/` (`NeonHomeHost.kt`, `NeonOnlineHomeScreen.kt`, `NeonOnlineHomeComponents.kt`, `NeonYtDetailScreens.kt`, `NeonOnlineHomeViewModel.kt`) | Online Home in our Material 3 style, plus artist, album and browse pages that open inside the host (no new nav routes), and the Online / Library toggle. |
 | `app/src/main/res/values/strings_neon_home.xml`, `docs/NOTICE-metrolist.md` | Strings for the online Home; licence notice for Metrolist ports. |
 | `test/data/youtube/innertube/` and `app/src/test/resources/ytmusic/` | Parser and ranking tests, with real captured music.youtube.com responses (trimmed). |
-||||||| ee8c73816
 | `pp/data/network/lyrics/` (`ExternalLyricsProvider.kt`, `BetterLyricsProvider.kt`, `SimpMusicLyricsProvider.kt`, `KuGouLyricsProvider.kt`, `LimusicLyricsProvider.kt`, `NeonExternalLyrics.kt`, `LyricsTranslationClient.kt`, `NeonLyricsTranslator.kt`) | Lyrics sources ported from Metrolist (GPL-3.0, see [`NOTICE-metrolist.md`](NOTICE-metrolist.md)) and lyrics translation. New files in an upstream folder. `NeonExternalLyrics` runs the enabled sources and `NeonLyricsTranslator` adds translation and online romanization to the loaded lyrics. |
 | `pp/data/neon/NeonLyricsSettings.kt`, `pp/presentation/neon/NeonLyricsSettingsItems.kt`, `app/src/main/res/values/strings_neon_lyrics.xml` | Lyrics settings: source switches, translation switch, service, target language, online romanization. Same `neon_settings` file as `NeonSettings`. |
 | `test/data/network/lyrics/` (`LyricsProvidersTest.kt`, `LyricsTranslationTest.kt`) and `app/src/test/resources/lyrics/` | Tests for the lyrics sources and translation. Samples for BetterLyrics, KuGou, Google Translate and DeepL are captured from the live services. The SimpMusic and Limusic samples are hand-written from Metrolist's parser, because SimpMusic answered 403 and Limusic 404 from the capture machine. |
@@ -153,17 +147,14 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/viewmodel/ListeningStatsTracker.kt` | 1 | NEON: incognito gate on the history and stats write (condition of the `listened >= MIN_SESSION_LISTEN_MS` block). |
 | `MainActivity.kt` | 3 | NEON: draws `NeonIncognitoBadge()` over the app content. |
 | `presentation/screens/HomeScreen.kt` | 4 | NEON: one `item` at the end of the Home list that shows `NeonLocalHomeShelves`. |
-||||||| ee8c73816
 | `data/youtube/YouTubeMusicRepository.kt` | 3 | NEON: `radioClient` (one lazy property that builds the `/next` client). |
 | `presentation/viewmodel/PlayerViewModel.kt` | 3 | NEON: radio hooks, `NeonRadio.attach` in `init` and `NeonRadio.onTrackChanged()` in `onMediaItemTransition`. |
 | `presentation/components/SongInfoBottomSheet.kt` | 1 | NEON: one `item` with the "Start radio" button (YouTube songs only). |
 | `presentation/neon/NeonSettingsItems.kt` | 1 | NEON: the autoplay switch, in the playback settings. |
-||||||| ee8c73816
-| `data/listenbrainz/ScrobbleManager.kt` | 3 | NEON: injects `LastFmScrobbler` and forwards `onPlayingNow` and `onSessionFinalized` to it, after the incognito gate. |
 | `data/resume/ResumeTracker.kt` | 3 | NEON: injects `DiscordPresenceController` and calls `onPlayerState(player)` from `onIsPlayingChanged` and `onMediaItemTransition`. |
 | `presentation/screens/AccountsScreen.kt` | 1 | NEON: one `item { NeonScrobbleAccountsCard() }` under the YouTube Music card. |
 | `app/src/main/AndroidManifest.xml` | 14 | NEON: `DiscordAuthCallbackActivity` with the `neonplayer-auth://discord/callback` redirect filter. |
-| `app/build.gradle.kts` | 12 | NEON: reads `LASTFM_API_KEY`, `LASTFM_SECRET`, `DISCORD_APP_ID` (empty by default) into `BuildConfig`. |
+| `app/build.gradle.kts` | 12 | NEON: reads `DISCORD_APP_ID` (empty by default) into `BuildConfig`. |
 
 ### Tests (upstream files we edit)
 

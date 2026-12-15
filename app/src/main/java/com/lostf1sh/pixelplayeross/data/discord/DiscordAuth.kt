@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  *
  * Ported from Metrolist (GPL-3.0): shared/src/commonMain/kotlin/com/metrolist/shared/discord/DiscordAuth.kt
- * (OAuth2 + PKCE against the Discord application the owner registers; see docs/LASTFM_DISCORD_SETUP.md)
+ * (OAuth2 + PKCE against the Discord application the owner registers; see docs/DISCORD_SETUP.md)
  */
 package com.lostf1sh.pixelplayeross.data.discord
 
