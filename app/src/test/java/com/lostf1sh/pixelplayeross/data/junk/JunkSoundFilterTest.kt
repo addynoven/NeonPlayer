@@ -14,7 +14,6 @@ class JunkSoundFilterTest {
             "/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Voice Notes/202401/PTT-20240101-WA0001.opus",
             "/storage/emulated/0/Android/media/com.whatsapp.w4b/WhatsApp Business/Media/WhatsApp Business Voice Notes/x.opus",
             "/storage/emulated/0/WhatsApp/Media/WhatsApp Audio/AUD-20240101-WA0002.mp3",
-            "/storage/emulated/0/Download/AUD-20240101-WA0002.m4a",
             "/storage/emulated/0/Download/PTT-20240101-WA0003.opus"
         ).forEach { assertTrue(JunkSoundFilter.isJunkPath(it), it) }
     }
@@ -36,11 +35,20 @@ class JunkSoundFilterTest {
         listOf(
             "/storage/emulated/0/Music/Artist/Album/01 Song.mp3",
             "/storage/emulated/0/Download/AUD-song.mp3",
+            "/storage/emulated/0/Music/AUD-20240101-WA0002.mp3",
+            "/storage/emulated/0/Download/AUD-20240101-WA0002.m4a",
             "/storage/emulated/0/Music/Sounds of Alarms Band/track.flac",
             "/storage/emulated/0/Music/WhatsApp Tribute/track.mp3"
         ).forEach { assertFalse(JunkSoundFilter.isJunkPath(it), it) }
         assertFalse(JunkSoundFilter.isJunkPath(null))
         assertFalse(JunkSoundFilter.isJunkPath(""))
+    }
+
+    @Test
+    fun `aud wa name is junk only inside a whatsapp folder`() {
+        assertFalse(JunkSoundFilter.isJunkPath("/storage/emulated/0/Music/AUD-20240101-WA0002.mp3"))
+        assertTrue(JunkSoundFilter.isJunkPath("/storage/emulated/0/WhatsApp/Media/WhatsApp Audio/AUD-20240101-WA0002.mp3"))
+        assertTrue(JunkSoundFilter.isJunkPath("/storage/emulated/0/WhatsApp/AUD-20240101-WA0002.mp3"))
     }
 
     @Test
