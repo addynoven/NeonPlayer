@@ -1,0 +1,73 @@
+{
+ "resources": {
+  "albums": {
+   "1524801260": {
+    "attributes": {
+     "name": "folklore",
+     "editorialVideo": {
+      "motionDetailSquare": {
+       "previewFrame": {
+        "bgColor": "5b595b",
+        "hasP3": false,
+        "height": 3840,
+        "textColor1": "f8f7f8",
+        "textColor2": "f7f5f7",
+        "textColor3": "d9d8d9",
+        "textColor4": "d7d6d7",
+        "url": "https://is1-ssl.mzstatic.com/image/thumb/Video124/v4/4f/56/d0/4f56d047-5f9e-d8de-0446-879c1a15a8ac/Job67f9bcc2-c099-4890-99a4-9035a9260544-108238448-PreviewImage_preview_image_nonvideo_sdr-Time1607911089290.png/{w}x{h}bb.{f}",
+        "width": 3840
+       },
+       "video": "https://mvod.itunes.apple.com/itunes-assets/HLSMusic125/v4/50/48/90/504890c6-42aa-b780-2945-e915615497b5/P359220917_default.m3u8"
+      },
+      "motionDetailTall": {
+       "previewFrame": {
+        "bgColor": "3f3f41",
+        "hasP3": false,
+        "height": 2732,
+        "textColor1": "111011",
+        "textColor2": "1b1a1b",
+        "textColor3": "333233",
+        "textColor4": "3b3a3b",
+        "url": "https://is1-ssl.mzstatic.com/image/thumb/Video114/v4/6f/25/d3/6f25d3ee-a0d1-077b-e930-a49827804e36/Job448dcbdb-b10b-4a11-b790-d8a8aceec4aa-108238907-PreviewImage_PreviewImageIntermediate_preview_image_nonvideo-Time1607911044454.png/{w}x{h}bb.{f}",
+        "width": 2048
+       },
+       "video": "https://mvod.itunes.apple.com/itunes-assets/HLSMusic115/v4/cb/b5/04/cbb50464-a350-530d-ee3b-250d3bd6b1d1/P359221057_default.m3u8"
+      },
+      "motionSquareVideo1x1": {
+       "previewFrame": {
+        "bgColor": "5b595b",
+        "hasP3": false,
+        "height": 3840,
+        "textColor1": "f8f7f8",
+        "textColor2": "f7f5f7",
+        "textColor3": "d9d8d9",
+        "textColor4": "d7d6d7",
+        "url": "https://is1-ssl.mzstatic.com/image/thumb/Video124/v4/64/df/56/64df56d7-f8ae-ae98-dd60-efe3d6edd00a/Jobeab8b133-4e44-4758-b4f9-ee4ce18e67c4-108238897-PreviewImage_PreviewImageIntermediate_preview_image_nonvideo-Time1607911125557.png/{w}x{h}bb.{f}",
+        "width": 3840
+       },
+       "video": "https://mvod.itunes.apple.com/itunes-assets/HLSMusic125/v4/20/17/37/20173786-0cc3-b7f4-efd5-6b5838caf9b2/P359221077_default.m3u8"
+      },
+      "motionTallVideo3x4": {
+       "previewFrame": {
+        "bgColor": "3f3f41",
+        "hasP3": false,
+        "height": 2732,
+        "textColor1": "111011",
+        "textColor2": "1b1a1b",
+        "textColor3": "333233",
+        "textColor4": "3b3a3b",
+        "textGradient": [
+         "111011",
+         "1b1a1b"
+        ],
+        "url": "https://is1-ssl.mzstatic.com/image/thumb/Video114/v4/6f/25/d3/6f25d3ee-a0d1-077b-e930-a49827804e36/Job448dcbdb-b10b-4a11-b790-d8a8aceec4aa-108238907-PreviewImage_PreviewImageIntermediate_preview_image_nonvideo-Time1607911044454.png/{w}x{h}bb.{f}",
+        "width": 2048
+       },
+       "video": "https://mvod.itunes.apple.com/itunes-assets/HLSMusic115/v4/cb/b5/04/cbb50464-a350-530d-ee3b-250d3bd6b1d1/P359221057_default.m3u8"
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neon_canvas_title">Canvas</string>
+    <string name="neon_canvas_subtitle">Show a looping artwork video behind the player when one exists. Wi-Fi only, because it streams video</string>
+    <string name="neon_explicit_only_title">Explicit songs only</string>
+    <string name="neon_explicit_only_subtitle">YouTube search shows only songs marked Explicit</string>
+    <string name="neon_sfw_title">Safe for work</string>
+    <string name="neon_sfw_subtitle">Hide songs marked Explicit in YouTube search. Ignored while Explicit songs only is on</string>
+    <string name="neon_hide_ai_title">Hide AI-generated music</string>
+    <string name="neon_hide_ai_subtitle">Hide songs YouTube Music labels as AI and artists on a community AI list. Downloads the list daily</string>
+</resources>

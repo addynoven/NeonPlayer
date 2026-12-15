@@ -243,6 +243,7 @@ dependencies {
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.exoplayer.ffmpeg)
     implementation(libs.androidx.media3.exoplayer.midi)
+    implementation(libs.androidx.media3.exoplayer.hls) // NEON: Canvas plays Apple Music HLS clips
     implementation(libs.androidx.media3.transformer)
     implementation(libs.androidx.media)
     implementation(libs.coil.compose)

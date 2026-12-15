@@ -956,6 +956,7 @@ fun SettingsCategoryScreen(
                         }
                         SettingsCategory.PLAYBACK -> {
                             com.lostf1sh.pixelplayeross.presentation.neon.NeonPlaybackSettings() // NEON: resume + incognito switches
+                            com.lostf1sh.pixelplayeross.presentation.neon.NeonContentSettingsItems() // NEON: Canvas + explicit/SFW/AI filters
                             SettingsSubsection(title = stringResource(R.string.setcat_background_playback)) {
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_keep_playing_label),

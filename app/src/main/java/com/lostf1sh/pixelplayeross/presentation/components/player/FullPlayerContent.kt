@@ -892,6 +892,7 @@ fun FullPlayerContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = contentAlpha }
         ) {
+            com.lostf1sh.pixelplayeross.presentation.neon.NeonCanvasBackdrop(currentSong, currentSheetState == PlayerSheetState.EXPANDED) // NEON: Canvas video behind the player
             if (isFoldableTwoPane) {
                 FullPlayerTwoPaneFoldableContent(
                     paddingValues = paddingValues,

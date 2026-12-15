@@ -56,6 +56,11 @@ class YouTubeMusicRepository @Inject constructor(
     private val okHttpClient: OkHttpClient,
     @ApplicationContext private val context: Context
 ) {
+    // NEON: built here (not injected) so the constructor stays as upstream's tests build it.
+    private val contentFilter by lazy {
+        com.lostf1sh.pixelplayeross.data.youtube.filter.YouTubeContentFilter(okHttpClient, context)
+    }
+
     private companion object {
         private const val YOUTUBE_SONG_ID_OFFSET = 7_000_000_000_000L
         private const val YOUTUBE_PARENT_DIRECTORY = "/Cloud/YouTube"
@@ -327,8 +332,9 @@ class YouTubeMusicRepository @Inject constructor(
             }
             // The first rows are the ones a tap reaches for; resolving them now turns a five
             // second cold start into an instant one.
-            prefetchStreamUrls(songs)
-            Result.success(songs)
+            val shown = contentFilter.filter(songs, ::videoIdOf) // NEON: explicit / SFW / AI filters
+            prefetchStreamUrls(shown)
+            Result.success(shown)
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
         } catch (e: Exception) {
