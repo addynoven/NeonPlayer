@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Playlist import from YouTube and Spotify links (NeonPlayer) -->
-    <string name="playlist_import_mode_youtube">Import YouTube playlist</string>
-    <string name="playlist_import_mode_youtube_subtitle">Paste a playlist link; tracks stream from YouTube.</string>
-    <string name="playlist_import_mode_spotify">Import Spotify playlist</string>
-    <string name="playlist_import_mode_spotify_subtitle">Paste a playlist link; each song is matched to YouTube.</string>
+    <string name="playlist_import_mode_title">Import playlist</string>
+    <string name="playlist_import_mode_subtitle">Paste a YouTube or Spotify link</string>
 
     <string name="playlist_import_title">Import playlist</string>
     <string name="playlist_import_subtitle">Paste a YouTube or Spotify playlist link.</string>
     <string name="playlist_import_link_label">Playlist link</string>
-    <string name="playlist_import_link_placeholder_youtube">youtube.com/playlist?list=…</string>
-    <string name="playlist_import_link_placeholder_spotify">open.spotify.com/playlist/…</string>
+    <string name="playlist_import_link_placeholder">youtube.com/playlist?list=… or open.spotify.com/playlist/…</string>
+    <string name="playlist_import_detected_youtube">YouTube playlist</string>
+    <string name="playlist_import_detected_spotify">Spotify playlist</string>
+    <string name="playlist_import_detected_none">Not a YouTube or Spotify playlist link</string>
     <string name="playlist_import_action">Import</string>
     <string name="playlist_import_cancel">Cancel</string>
     <string name="playlist_import_running">Importing “%1$s”…</string>

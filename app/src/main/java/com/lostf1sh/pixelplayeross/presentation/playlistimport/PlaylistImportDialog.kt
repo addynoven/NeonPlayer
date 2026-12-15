@@ -6,17 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,50 +42,41 @@ import com.lostf1sh.pixelplayeross.data.playlist.MissedTrack
 import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportError
 import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportProgress
 import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource
+import com.lostf1sh.pixelplayeross.data.playlist.PlaylistLinkDetector
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /** Rows of misses listed in the result view before "and N more". */
 private const val MAX_LISTED_MISSES = 5
 
-/** The two entry cards shown in the "new playlist" chooser. */
+/** The single entry card shown in the "new playlist" chooser. */
 @Composable
-fun NeonPlaylistImportModeCards(
-    onYouTubeSelected: () -> Unit,
-    onSpotifySelected: () -> Unit
-) {
+fun NeonPlaylistImportModeCards(onImportSelected: () -> Unit) {
     ImportModeCard(
-        title = stringResource(R.string.playlist_import_mode_youtube),
-        subtitle = stringResource(R.string.playlist_import_mode_youtube_subtitle),
-        icon = Icons.Rounded.SmartDisplay,
-        onClick = onYouTubeSelected
-    )
-    ImportModeCard(
-        title = stringResource(R.string.playlist_import_mode_spotify),
-        subtitle = stringResource(R.string.playlist_import_mode_spotify_subtitle),
+        title = stringResource(R.string.playlist_import_mode_title),
+        subtitle = stringResource(R.string.playlist_import_mode_subtitle),
         icon = Icons.Rounded.LibraryMusic,
-        onClick = onSpotifySelected
+        onClick = onImportSelected
     )
 }
 
 /**
- * Paste-a-link importer. [source] is null while closed. The dialog shows the form, then live
+ * Paste-a-link importer. [open] is false while closed. The dialog shows the form, then live
  * progress while an import runs, then the result. Closing it never cancels a running import.
  */
 @Composable
 fun NeonPlaylistImportDialog(
-    source: PlaylistImportSource?,
+    open: Boolean,
     controller: PlaylistImportController,
     onDismiss: () -> Unit
 ) {
-    if (source == null) return
+    if (!open) return
 
     // A finished result from an earlier open must not greet the user; a running import stays.
-    LaunchedEffect(source) { controller.dismissFinished() }
+    LaunchedEffect(Unit) { controller.dismissFinished() }
 
     val progress by controller.progress.collectAsStateWithLifecycle()
-    var selectedSource by remember(source) { mutableStateOf(source) }
-    var link by remember(source) { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
 
     val closeAndForget = {
         controller.dismissFinished()
@@ -142,12 +129,10 @@ fun NeonPlaylistImportDialog(
                 val current = progress
                 when {
                     current == null -> ImportForm(
-                        selectedSource = selectedSource,
-                        onSourceSelected = { selectedSource = it },
                         link = link,
                         onLinkChange = { link = it },
                         onCancel = closeAndForget,
-                        onImport = { controller.start(selectedSource, link) }
+                        onImport = { source -> controller.start(source, link) }
                     )
                     !current.isDone -> ImportRunning(
                         snapshot = current,
@@ -172,32 +157,13 @@ fun NeonPlaylistImportDialog(
 
 @Composable
 private fun ImportForm(
-    selectedSource: PlaylistImportSource,
-    onSourceSelected: (PlaylistImportSource) -> Unit,
     link: String,
     onLinkChange: (String) -> Unit,
     onCancel: () -> Unit,
-    onImport: () -> Unit
+    onImport: (PlaylistImportSource) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        PlaylistImportSource.entries.forEach { source ->
-            FilterChip(
-                selected = selectedSource == source,
-                onClick = { onSourceSelected(source) },
-                label = { Text(sourceLabel(source)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = sourceIcon(source),
-                        contentDescription = null,
-                        modifier = Modifier.size(FilterChipDefaults.IconSize)
-                    )
-                }
-            )
-        }
-    }
+    // The source comes from the link itself, so there is nothing to pick. Recomputed on each edit.
+    val detected = PlaylistLinkDetector.detect(link)
 
     OutlinedTextField(
         value = link,
@@ -205,14 +171,17 @@ private fun ImportForm(
         label = { Text(stringResource(R.string.playlist_import_link_label)) },
         placeholder = {
             Text(
-                text = when (selectedSource) {
-                    PlaylistImportSource.YOUTUBE -> stringResource(R.string.playlist_import_link_placeholder_youtube)
-                    PlaylistImportSource.SPOTIFY -> stringResource(R.string.playlist_import_link_placeholder_spotify)
-                },
+                text = stringResource(R.string.playlist_import_link_placeholder),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         },
+        supportingText = {
+            if (link.isNotBlank()) {
+                Text(text = stringResource(detectedLabelRes(detected)))
+            }
+        },
+        isError = link.isNotBlank() && detected == null,
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
@@ -225,7 +194,10 @@ private fun ImportForm(
         TextButton(onClick = onCancel) {
             Text(stringResource(R.string.playlist_import_cancel))
         }
-        Button(onClick = onImport, enabled = link.isNotBlank()) {
+        Button(
+            onClick = { detected?.let(onImport) },
+            enabled = detected != null
+        ) {
             Icon(Icons.Rounded.Check, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
             Text(stringResource(R.string.playlist_import_action))
@@ -463,14 +435,10 @@ private fun ImportModeCard(
     }
 }
 
-private fun sourceLabel(source: PlaylistImportSource): String = when (source) {
-    PlaylistImportSource.YOUTUBE -> "YouTube"
-    PlaylistImportSource.SPOTIFY -> "Spotify"
-}
-
-private fun sourceIcon(source: PlaylistImportSource): ImageVector = when (source) {
-    PlaylistImportSource.YOUTUBE -> Icons.Rounded.SmartDisplay
-    PlaylistImportSource.SPOTIFY -> Icons.Rounded.LibraryMusic
+private fun detectedLabelRes(source: PlaylistImportSource?): Int = when (source) {
+    PlaylistImportSource.YOUTUBE -> R.string.playlist_import_detected_youtube
+    PlaylistImportSource.SPOTIFY -> R.string.playlist_import_detected_spotify
+    null -> R.string.playlist_import_detected_none
 }
 
 private fun missLine(miss: MissedTrack): String {

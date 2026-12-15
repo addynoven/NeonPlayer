@@ -175,7 +175,6 @@ import com.lostf1sh.pixelplayeross.presentation.components.MultiSelectionBottomS
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistMultiSelectionBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DeletePlaylistsConfirmationDialog
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistCreationTypeDialog
-import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource // NEON:
 import com.lostf1sh.pixelplayeross.presentation.playlistimport.NeonPlaylistImportDialog // NEON:
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SelectionActionRow
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SelectionCountPill
@@ -410,7 +409,7 @@ fun LibraryScreen(
     }.collectAsStateWithLifecycle(initialValue = false)
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
-    var neonImportSource by remember { mutableStateOf<PlaylistImportSource?>(null) } // NEON: null = import dialog closed
+    var neonImportOpen by remember { mutableStateOf(false) } // NEON: import dialog open
 
     val m3uImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1843,20 +1842,16 @@ fun LibraryScreen(
             showPlaylistCreationTypeDialog = false
             smartMixViewModel.open(SmartMixTarget.Library)
         },
-        onYouTubeImportSelected = { // NEON:
+        onImportSelected = { // NEON:
             showPlaylistCreationTypeDialog = false
-            neonImportSource = PlaylistImportSource.YOUTUBE
-        },
-        onSpotifyImportSelected = { // NEON:
-            showPlaylistCreationTypeDialog = false
-            neonImportSource = PlaylistImportSource.SPOTIFY
+            neonImportOpen = true
         }
     )
 
     NeonPlaylistImportDialog( // NEON:
-        source = neonImportSource,
+        open = neonImportOpen,
         controller = playlistViewModel.neonImport,
-        onDismiss = { neonImportSource = null }
+        onDismiss = { neonImportOpen = false }
     )
 
     CreatePlaylistDialog(
