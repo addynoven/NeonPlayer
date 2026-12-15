@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "DEV" badge for the debug launcher icon. Drawn in the bottom-right of the
+     adaptive-icon safe zone (a 66dp circle centred on the 108dp canvas). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Badge body: white rounded rectangle, x 44..76, y 66..78. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47,66 H73 A3,3 0 0 1 76,69 V75 A3,3 0 0 1 73,78 H47 A3,3 0 0 1 44,75 V69 A3,3 0 0 1 47,66 Z" />
+
+    <!-- Letters D, E, V in dark ink, drawn as simple blocks. -->
+    <path
+        android:fillColor="#FF212121"
+        android:pathData="M48.5,68 H53.5 V69.6 H48.5 Z
+                          M48.5,74.4 H53.5 V76 H48.5 Z
+                          M48.5,68 H50.1 V76 H48.5 Z
+                          M52.9,68 H54.5 V76 H52.9 Z" />
+
+    <path
+        android:fillColor="#FF212121"
+        android:pathData="M57,68 H63 V69.6 H57 Z
+                          M57,71.2 H62 V72.8 H57 Z
+                          M57,74.4 H63 V76 H57 Z
+                          M57,68 H58.6 V76 H57 Z" />
+
+    <path
+        android:fillColor="#FF212121"
+        android:pathData="M65.5,68 H67.4 L68.5,72.5 L69.6,68 H71.5 L69.1,76 H67.9 Z" />
+</vector>
