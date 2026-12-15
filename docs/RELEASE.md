@@ -1,5 +1,7 @@
 # Release Checklist
 
+<!-- NEON: NeonPlayer releases are built by .github/workflows/release.yml; steps and secret names are in docs/NEON_RELEASE.md -->
+
 PixelPlayerOSS releases are shipped from `main` after the release candidate passes local checks and a basic device smoke test.
 
 ## Versioning
