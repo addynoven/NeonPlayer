@@ -21,6 +21,10 @@ on top of the new base instead of merged, because the two repositories share no 
 | --- | --- |
 | YouTube Music | Search YouTube Music, stream through the local proxy, save results to the library. Built on NewPipeExtractor plus InnerTube clients, with six client fallbacks (ANDROID_SDKLESS, IOS, TVHTML5, WEB_REMIX, ANDROID_VR, WEB_EMBEDDED_PLAYER) |
 | Library search | Local results are combined with YouTube results, de-duplicated by song id |
+| YouTube downloads | Save a YouTube track, or a whole playlist in one tap, for offline listening. Downloads are tagged with song metadata and listed in the downloads screen |
+| Offline playlists | An opened YouTube playlist stays readable offline. Songs you listen to or favourite are kept offline automatically |
+| Library History | A History tab in the library lists playback history, newest first. Streamed songs are saved as real library rows |
+| Playlist import | Import a Spotify playlist link into your library. **In progress**: not released yet; per-track matching, retries and YouTube Music links are still to come |
 | Playback | `youtube://` is a first-class cloud scheme in the player engine: warmed, resolved, cached, and re-resolved inline on cache miss like the Navidrome/Jellyfin proxies |
 | Connectivity | `NET_CAPABILITY_VALIDATED` is no longer required to consider the device online, which used to strand captive-portal and VPN users offline |
 | Lyrics | Embedded tag reads are skipped for proxied schemes instead of failing on an unreadable URI |
