@@ -67,6 +67,11 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/presentation/neon/NeonCanvasBackdrop.kt`, `pp/presentation/neon/NeonContentSettingsItems.kt`, `app/src/main/res/layout/neon_canvas_player_view.xml`, `app/src/main/res/values/strings_neon_content.xml` | Canvas view (muted looping ExoPlayer on a TextureView) and the four settings switches. |
 | `test/data/canvas/`, `test/data/youtube/filter/`, `app/src/test/resources/canvas/`, `app/src/test/resources/youtube/` | Tests for the above with captured Apple Music, Spotify-index and YouTube Music responses. |
 | `docs/NOTICE-metrolist.md` | Licence notice listing every file ported from Metrolist. |
+||||||| ee8c73816
+| `pp/data/youtube/innertube/` (`YtMusicPageParser.kt`, `YtMusicModels.kt`, `YtMusicClient.kt`, `YtHomeFeed.kt`, `YtMusicHomeRepository.kt`, `YtSongMapper.kt`, `NeonHomePrefs.kt`) | Ported Metrolist InnerTube browse client and parsers (anonymous WEB_REMIX): Home with continuations, explore, charts, moods and genres, artist and album pages, radio for quick picks. See `docs/NOTICE-metrolist.md`. |
+| `pp/presentation/youtube/home/` (`NeonHomeHost.kt`, `NeonOnlineHomeScreen.kt`, `NeonOnlineHomeComponents.kt`, `NeonYtDetailScreens.kt`, `NeonOnlineHomeViewModel.kt`) | Online Home in our Material 3 style, plus artist, album and browse pages that open inside the host (no new nav routes), and the Online / Library toggle. |
+| `app/src/main/res/values/strings_neon_home.xml`, `docs/NOTICE-metrolist.md` | Strings for the online Home; licence notice for Metrolist ports. |
+| `test/data/youtube/innertube/` and `app/src/test/resources/ytmusic/` | Parser and ranking tests, with real captured music.youtube.com responses (trimmed). |
 
 ## 2. Upstream files we edit
 
@@ -99,7 +104,7 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `data/jellyfin/JellyfinStreamProxy.kt` | 2 | `upstreamHeaders` now takes the song id, because the shared proxy signature changed for our YouTube path. |
 | `di/AppModule.kt` | 8 | Hilt bindings for our YouTube classes. |
 | `PixelPlayerApplication.kt` | 7 | Starts the YouTube stream proxy at app startup, so the first tap pays only for resolution. |
-| `presentation/navigation/AppNavigation.kt` | 49 | YouTube routes. **Hot.** |
+| `presentation/navigation/AppNavigation.kt` | 53 | YouTube routes. Also wraps the Home route body in `NeonHomeHost` (online Home switch, marked `// NEON:`). **Hot.** |
 | `presentation/navigation/Screen.kt` | 5 | Route objects for the YouTube screens and History. **Hot.** |
 | `presentation/screens/AccountsScreen.kt` | 38 | Adds the YouTube Music card that opens the dashboard. |
 | `presentation/screens/AboutScreen.kt` | 13 | NeonPlayer attribution and links. **Hot.** |

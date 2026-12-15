@@ -54,6 +54,7 @@ import com.lostf1sh.pixelplayeross.presentation.screens.MashupScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.NavBarCornerRadiusScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
+import com.lostf1sh.pixelplayeross.presentation.youtube.home.NeonHomeHost // NEON:
 import com.lostf1sh.pixelplayeross.presentation.youtube.playlist.YouTubePlaylistScreen
 import com.lostf1sh.pixelplayeross.presentation.youtube.playlist.YouTubePlaylistViewModel
 import com.lostf1sh.pixelplayeross.presentation.screens.RecentlyPlayedScreen
@@ -134,12 +135,15 @@ fun AppNavigation(
                 },
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    // NEON: online YouTube Music Home, local Home below is unchanged
+                    NeonHomeHost(navController, paddingValues.calculateBottomPadding(), playerViewModel) {
                     HomeScreen(
                         navController = navController, 
                         paddingValuesParent = paddingValues, 
                         playerViewModel = playerViewModel,
                         onOpenSidebar = onOpenSidebar
                     )
+                    }
                 }
             }
             composable(
