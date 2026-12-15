@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **NeonPlayer is archived and no longer maintained.**
+> Use **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** instead: it is a better, actively developed YouTube Music client for Android, iOS and desktop, with a large community. We decided not to keep building a weaker copy of something that already exists.
+> The last release ([v1.25.1](https://github.com/addynoven/NeonPlayer/releases/tag/v1.25.1)) stays available, and the code stays open under GPL-3.0 if you want to fork it.
+
 # NeonPlayer
 
 <p align="center">
