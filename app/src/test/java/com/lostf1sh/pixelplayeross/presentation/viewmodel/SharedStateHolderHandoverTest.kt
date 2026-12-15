@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
+import com.lostf1sh.pixelplayeross.data.soundcloud.emptySoundCloudRepository
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.media.AudioDeviceCallback
@@ -121,7 +122,7 @@ class SharedStateHolderHandoverTest {
 
         @Test
         fun `current owner clearing moves search to the surviving owner`() = runTest {
-            val holder = SearchStateHolder(musicRepository, youtubeMusicRepository)
+            val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository())
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()
             holder.initialize(mainActivityOwner)
@@ -142,7 +143,7 @@ class SharedStateHolderHandoverTest {
 
         @Test
         fun `stale owner clearing keeps search on the current owner`() = runTest {
-            val holder = SearchStateHolder(musicRepository, youtubeMusicRepository)
+            val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository())
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()
             holder.initialize(mainActivityOwner)
@@ -162,7 +163,7 @@ class SharedStateHolderHandoverTest {
         fun `current owner clearing resumes the current search for the surviving owner`() = runTest {
             val matches = MutableStateFlow<List<SearchResultItem>>(emptyList())
             every { musicRepository.searchAll("indian summer", any()) } returns matches
-            val holder = SearchStateHolder(musicRepository, youtubeMusicRepository)
+            val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository())
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()
             holder.initialize(mainActivityOwner)

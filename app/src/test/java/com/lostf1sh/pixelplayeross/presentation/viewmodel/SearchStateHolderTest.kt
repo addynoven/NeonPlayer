@@ -1,6 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
-import com.lostf1sh.pixelplayeross.data.soundcloud.emptySoundCloudRepository // NEON:
+import com.lostf1sh.pixelplayeross.data.soundcloud.emptySoundCloudRepository
 import com.lostf1sh.pixelplayeross.data.model.Album
 import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.SearchFilterType
@@ -60,7 +60,7 @@ class SearchStateHolderTest {
     @Test
     fun `changing the filter shows that filter's results without waiting for the typing debounce`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(SEARCH_SETTLE_MS)
@@ -80,7 +80,7 @@ class SearchStateHolderTest {
         val allMatches = MutableStateFlow<List<SearchResultItem>>(nightSongs + nightAlbums)
         every { musicRepository.searchAll("night", SearchFilterType.ALL) } returns allMatches
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(SEARCH_SETTLE_MS)
@@ -100,7 +100,7 @@ class SearchStateHolderTest {
     @Test
     fun `a filter change while the query is still debouncing searches that query with the new filter`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(100L)
@@ -120,7 +120,7 @@ class SearchStateHolderTest {
     @Test
     fun `selecting the filter that is already selected does not search again`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(SEARCH_SETTLE_MS)
@@ -137,7 +137,7 @@ class SearchStateHolderTest {
     @Test
     fun `changing the filter before typing a query does not search`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
 
         holder.updateSearchFilter(SearchFilterType.ALBUMS)
@@ -152,7 +152,7 @@ class SearchStateHolderTest {
     @Test
     fun `a query typed after picking a filter searches with that filter`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
 
         holder.updateSearchFilter(SearchFilterType.ALBUMS)
@@ -167,7 +167,7 @@ class SearchStateHolderTest {
 
     @Test
     fun `the search resumed for the surviving owner keeps its filter`() = runTest {
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository())
         val mainActivityOwner = ownerScope()
         val externalPlayerOwner = ownerScope()
         holder.initialize(mainActivityOwner)
@@ -205,7 +205,7 @@ class SearchStateHolderTest {
             Result.success(listOf(soundtrack))
 
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
         holder.performSearch("night")
         // 300 ms library debounce, then 600 ms before YouTube is asked.
@@ -225,7 +225,7 @@ class SearchStateHolderTest {
             Result.success(listOf(song("nine-thou"), song("nine-thou")))
 
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(SEARCH_SETTLE_MS + 700L)
@@ -240,7 +240,7 @@ class SearchStateHolderTest {
     @Test
     fun `the playlists chip asks youtube for playlists only`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()) // NEON:.apply { initialize(owner) }
+        val holder = SearchStateHolder(musicRepository, youtubeMusicRepository, emptySoundCloudRepository()).apply { initialize(owner) }
         runCurrent()
 
         holder.updateSearchFilter(SearchFilterType.PLAYLISTS)
