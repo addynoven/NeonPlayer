@@ -143,6 +143,9 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
             notificationManager.createNotificationChannel(channel)
         }
 
+        // NEON: load our own settings before any scan or playback code reads them
+        com.lostf1sh.pixelplayeross.data.neon.NeonSettings.init(this)
+
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
 
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)

@@ -247,7 +247,7 @@ class ListeningStatsTracker @Inject constructor(
             listenedMs = listened,
             trackDurationMs = session.totalDurationMs
         )
-        if (listened >= MIN_SESSION_LISTEN_MS) {
+        if (listened >= MIN_SESSION_LISTEN_MS && com.lostf1sh.pixelplayeross.data.neon.IncognitoGate.canRecord()) { // NEON: incognito skips history and stats
             val rawEndTimestamp = when {
                 session.isPlaying -> nowEpoch
                 session.lastUpdateEpochMs > 0L -> session.lastUpdateEpochMs

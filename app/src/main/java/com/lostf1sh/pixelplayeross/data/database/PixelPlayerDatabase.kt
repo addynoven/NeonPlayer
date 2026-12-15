@@ -25,9 +25,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         JellyfinPlaylistEntity::class,
         ListenBrainzPendingListenEntity::class,
         AudioBookmarkEntity::class,
-        OfflineTrackEntity::class
+        OfflineTrackEntity::class,
+        com.lostf1sh.pixelplayeross.data.resume.SongResumeEntity::class // NEON: per-song resume
     ],
-    version = 7,
+    version = 8, // NEON: 7 to 8 adds song_resume
     exportSchema = true
 )
 abstract class PixelPlayerDatabase : RoomDatabase() {
@@ -44,6 +45,7 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
     abstract fun listenBrainzDao(): ListenBrainzDao
     abstract fun audioBookmarkDao(): AudioBookmarkDao
     abstract fun offlineTrackDao(): OfflineTrackDao
+    abstract fun songResumeDao(): com.lostf1sh.pixelplayeross.data.resume.SongResumeDao // NEON
 
     companion object {
         fun installFavoriteSyncTriggers(db: SupportSQLiteDatabase) {

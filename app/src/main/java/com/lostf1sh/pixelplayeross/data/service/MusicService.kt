@@ -184,6 +184,8 @@ class MusicService : MediaSessionService() {
     @Inject
     lateinit var engine: DualPlayerEngine
     @Inject
+    lateinit var neonResumeTracker: com.lostf1sh.pixelplayeross.data.resume.ResumeTracker // NEON
+    @Inject
     lateinit var controller: TransitionController
     @Inject
     lateinit var musicRepository: MusicRepository
@@ -360,6 +362,7 @@ class MusicService : MediaSessionService() {
             val wrappedPlayer = wrapSessionPlayer(player)
             session.player = wrappedPlayer
             wrappedPlayer.addListener(playerListener)
+            neonResumeTracker.rebind(player) // NEON: follow the new session player
         }
 
         Timber.tag("MusicService").d(logMessage)
@@ -1079,6 +1082,7 @@ class MusicService : MediaSessionService() {
             val player = mediaSession?.player ?: engine.masterPlayer
             Timber.tag(TAG).d("onIsPlayingChanged: $isPlaying. Duration: ${player.duration}, Seekable: ${player.isCurrentMediaItemSeekable}")
             PlaybackActivityTracker.setPlaybackActive(isPlaying)
+            neonResumeTracker.onIsPlayingChanged(isPlaying, player) // NEON: save position
             syncLocalListeningStatsFromPlayer(player)
 
             if (isPlaying) {
@@ -1206,6 +1210,7 @@ class MusicService : MediaSessionService() {
                 mapOf("reason" to reason.toString())
             }
             mediaItem?.let(::grantArtworkUriPermissionsToConnectedControllers)
+            neonResumeTracker.onMediaItemTransition(mediaItem, reason, mediaSession?.player ?: engine.masterPlayer) // NEON: resume position
             syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer, forceNewSession = true)
             if (isNavidromeMediaItem(mediaItem)) {
                 reportNavidromePlayback("starting")

@@ -46,6 +46,12 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `app/src/main/res/values/strings_playlist_import.xml` | Strings for playlist import and the song picker's YouTube mode. |
 | `test/data/spotify/SpotifyPlaylistParserTest.kt`, `test/data/playlist/SpotifyTrackMatcherTest.kt`, `test/data/playlist/ImportedPlaylistSourcesTest.kt`, `test/data/playlist/PlaylistLinkDetectorTest.kt`, and `app/src/test/resources/spotify/` | Unit tests for the import, with three saved sample pages. The samples are hand-written from the documented shapes, not captured from Spotify. |
 | New test files in upstream test folders: `test/data/audio/Mp4MetadataWriterTest.kt`, `test/data/database/CloudSongEntitiesTest.kt`, `test/data/database/SongEntitySourceTypeTest.kt`, `test/data/offline/CloudOfflineRepositoryTrimTest.kt`, `test/data/offline/OfflineAutoSaveManagerTest.kt`, `test/data/worker/CloudDownloadRetryTest.kt`, `test/data/worker/ContentRangeTest.kt`, `test/presentation/screens/SongStreamLoadingTest.kt`, `test/presentation/viewmodel/PlaylistCoversMemoryTest.kt` | Tests for the code above. They sit in upstream folders, but the files are new, so they cannot conflict. |
+| `pp/data/neon/NeonSettings.kt` | Our own settings file (SharedPreferences `neon_settings`): junk filter, resume, incognito. Also holds `IncognitoGate`. Loaded by one hook in `PixelPlayerApplication`. |
+| `pp/data/junk/JunkSoundFilter.kt`, `test/data/junk/JunkSoundFilterTest.kt` | Built-in ban list (voice notes, system sounds) and the SQL clause appended to the local audio selection. `.nomedia` folders are already skipped by MediaStore. |
+| `pp/presentation/neon/NeonSettingsItems.kt`, `app/src/main/res/values/strings_neon_settings.xml` | Our switches in Settings (junk filter in Library, resume and incognito in Playback). |
+| `pp/data/resume/` (`SongResume.kt`, `ResumePolicy.kt`, `ResumeTracker.kt`), `test/data/resume/ResumePolicyTest.kt` | Per-song resume: Room table `song_resume` with its DAO and migration 7 to 8, the decision rule and its constants, and the tracker that saves every 5 s and seeks back on song start. |
+| `pp/di/NeonModule.kt` | Hilt binding for `SongResumeDao`, so `AppModule.kt` only gets the migration line. |
+| `pp/presentation/neon/IncognitoBadge.kt`, `test/data/neon/IncognitoGateTest.kt` | The small "Incognito" pill shown while the mode is on (tap to turn off), and the gate test. |
 
 ## 2. Upstream files we edit
 
@@ -104,6 +110,16 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/screens/LibraryScreen.kt` | 17 | Opens the import dialog from the chooser. |
 | `presentation/viewmodel/PlayerViewModel.kt` | 12 | Two functions: YouTube search for the song picker, and saving a picked YouTube song to the library. |
 | `presentation/viewmodel/PlaylistViewModel.kt` | 6 | Injects the import repository and creates the import controller. |
+| `utils/MediaStoreSelectionUtils.kt` | 6 | NEON hook: the return of `buildLocalAudioSelection` goes through `JunkSoundFilter.apply`. Covers the sync scan, deletion detection and folder counts. |
+| `PixelPlayerApplication.kt` | 3 | NEON hook: `NeonSettings.init(this)` in `onCreate`. |
+| `presentation/screens/SettingsCategoryScreen.kt` | 2 | NEON hooks: our junk-filter switch (Library > Filtering) and our playback switches. |
+| `data/database/PixelPlayerDatabase.kt` | 4 | NEON: registers `SongResumeEntity` and `songResumeDao()`, and bumps the Room version 7 to 8. **Hot** (Room). |
+| `di/AppModule.kt` | 1 | NEON: adds `MIGRATION_7_8` (defined in `data/resume/SongResume.kt`) to the migration list. |
+| `data/service/MusicService.kt` | 5 | NEON: injects `ResumeTracker` and calls it from `onIsPlayingChanged`, `onMediaItemTransition` and `publishMediaSessionPlayer`. |
+| `data/listenbrainz/ScrobbleManager.kt` | 2 | NEON: incognito gate in `onSessionFinalized` and `onPlayingNow`. |
+| `data/repository/MusicRepositoryImpl.kt` | 1 | NEON: incognito gate in `addSearchHistoryItem`. |
+| `presentation/viewmodel/ListeningStatsTracker.kt` | 1 | NEON: incognito gate on the history and stats write (condition of the `listened >= MIN_SESSION_LISTEN_MS` block). |
+| `MainActivity.kt` | 3 | NEON: draws `NeonIncognitoBadge()` over the app content. |
 
 ### Tests (upstream files we edit)
 

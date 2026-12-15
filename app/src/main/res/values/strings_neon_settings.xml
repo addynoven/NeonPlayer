@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neon_hide_junk_title">Hide voice messages and system sounds</string>
+    <string name="neon_hide_junk_subtitle">Skips WhatsApp and Telegram voice notes, ringtones, alarms and call recordings</string>
+    <string name="neon_resume_title">Remember position per song</string>
+    <string name="neon_resume_subtitle">Continue long songs and podcasts where you left off</string>
+    <string name="neon_incognito_title">Incognito mode</string>
+    <string name="neon_incognito_subtitle">Stop recording history, stats, scrobbles, resume positions and searches. Playback is unchanged</string>
+    <string name="neon_incognito_indicator">Incognito</string>
+</resources>

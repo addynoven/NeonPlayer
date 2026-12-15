@@ -491,6 +491,7 @@ fun SettingsCategoryScreen(
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_filtering)) {
+                                com.lostf1sh.pixelplayeross.presentation.neon.NeonJunkFilterSetting() // NEON: junk-sound filter switch
                                 SliderSettingsItem(
                                     label = stringResource(R.string.setcat_min_song_duration),
                                     value = minSongDurationDraft,
@@ -954,6 +955,7 @@ fun SettingsCategoryScreen(
                             }
                         }
                         SettingsCategory.PLAYBACK -> {
+                            com.lostf1sh.pixelplayeross.presentation.neon.NeonPlaybackSettings() // NEON: resume + incognito switches
                             SettingsSubsection(title = stringResource(R.string.setcat_background_playback)) {
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_keep_playing_label),

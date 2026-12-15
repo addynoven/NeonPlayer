@@ -38,7 +38,9 @@ fun buildLocalAudioSelection(minDurationMs: Int): Pair<String, Array<String>> {
         append(" AND COALESCE(${MediaStore.Audio.Media.TITLE}, '') != ''")
         append(" AND ${MediaStore.Audio.Media.DATA} IS NOT NULL")
     }
-    return selection to arrayOf(clampedMinDurationMs.toString()) +
-        MIDI_MIME_SELECTION_ARGS +
-        MIDI_EXTENSION_SELECTION_ARGS
+    // NEON: hide voice messages and system sounds (data/junk/JunkSoundFilter.kt)
+    return com.lostf1sh.pixelplayeross.data.junk.JunkSoundFilter.apply(
+        selection,
+        arrayOf(clampedMinDurationMs.toString()) + MIDI_MIME_SELECTION_ARGS + MIDI_EXTENSION_SELECTION_ARGS
+    )
 }
