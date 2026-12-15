@@ -51,4 +51,20 @@ class YouTubeIdsTest {
     fun `different video ids get different song ids`() {
         assertThat(YouTubeIds.songId("a")).isNotEqualTo(YouTubeIds.songId("b"))
     }
+
+    @Test
+    fun `songRowId keeps an id that is already synthetic so playlist ids match saved rows`() {
+        val synthetic = YouTubeIds.songId("dQw4w9WgXcQ")
+        assertThat(YouTubeIds.songRowId(synthetic.toString())).isEqualTo(synthetic)
+    }
+
+    @Test
+    fun `songRowId hashes a raw video id`() {
+        assertThat(YouTubeIds.songRowId("dQw4w9WgXcQ")).isEqualTo(YouTubeIds.songId("dQw4w9WgXcQ"))
+    }
+
+    @Test
+    fun `songRowId hashes an all-digit video id outside the song band`() {
+        assertThat(YouTubeIds.songRowId("12345678901")).isEqualTo(YouTubeIds.songId("12345678901"))
+    }
 }
