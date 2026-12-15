@@ -1225,7 +1225,7 @@ class YouTubeMusicRepository @Inject constructor(
     suspend fun saveSongsToLibrary(songs: List<Song>): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val entities = songs.map { song ->
-                val songIdLong = generateSongIdLong(song.id)
+                val songIdLong = YouTubeIds.songRowId(song.id) // NEON: ids from mapStreamInfoToSong are already hashed
                 SongEntity(
                     id = songIdLong,
                     title = song.title,

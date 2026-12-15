@@ -15,6 +15,16 @@ internal object YouTubeIds {
 
     fun songId(videoId: String): Long = SONG_OFFSET + (videoId.hashCode().toLong().absoluteValue % RANGE)
 
+    /**
+     * The row id for a song whose [id] is either a raw video id or an id already produced by
+     * [songId]. Hashing an already-synthetic id again would store the row under an id the playlist
+     * does not reference, so the playlist would list songs the library cannot resolve.
+     */
+    fun songRowId(id: String): Long {
+        val numeric = id.toLongOrNull()
+        return if (numeric != null && numeric >= SONG_OFFSET && numeric < SONG_OFFSET + RANGE) numeric else songId(id)
+    }
+
     fun artistId(artistName: String): Long =
         ARTIST_OFFSET + (artistName.hashCode().toLong().absoluteValue % RANGE)
 
