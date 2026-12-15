@@ -4,47 +4,142 @@
   <img src="assets/PixelPlayerOSS.svg" alt="App Icon" height="200"/>
 </p>
 
-NeonPlayer is an Android music player built and maintained by
-[@addynoven](https://github.com/addynoven). It is a GPLv3 fork of
-[PixelPlayerOSS](https://github.com/PixelPlayerHQ/PixelPlayerOSS) — itself the FOSS
-successor of PixelPlayer — and it tracks that upstream release line.
+NeonPlayer is an Android music player that plays your local files and also streams and
+saves music from YouTube Music. It can turn a Spotify or YouTube playlist link into a
+playlist in your library. It is built and maintained by
+[@addynoven](https://github.com/addynoven) as a GPL-3.0 fork of
+[PixelPlayerOSS](https://github.com/PixelPlayerHQ/PixelPlayerOSS), and it keeps
+merging in new upstream releases. It needs Android 11 (API 30) or newer.
 
-This branch is a **port onto the current PixelPlayerOSS code base** (upstream `main`,
-2026-11-21, `1664e8e63`). The previous neonplayer tree was based on the archived
-`PixelPlayerHQ/PixelPlayer` repository, which stopped receiving fixes; its only later
-commits touch the README and the logo. Everything of ours that matters was carried over
-on top of the new base instead of merged, because the two repositories share no history.
+## Features
 
-## What NeonPlayer adds on top of PixelPlayerOSS
+### From upstream (PixelPlayerOSS)
 
-| Area | Change |
+| Area | What you get |
 | --- | --- |
-| YouTube Music | Search YouTube Music, stream through the local proxy, save results to the library. Built on NewPipeExtractor plus InnerTube clients, with six client fallbacks (ANDROID_SDKLESS, IOS, TVHTML5, WEB_REMIX, ANDROID_VR, WEB_EMBEDDED_PLAYER) |
-| Library search | Local results are combined with YouTube results, de-duplicated by song id |
-| YouTube downloads | Save a YouTube track, or a whole playlist in one tap, for offline listening. Downloads are tagged with song metadata and listed in the downloads screen |
-| Offline playlists | An opened YouTube playlist stays readable offline. Songs you listen to or favourite are kept offline automatically |
-| Library History | A History tab in the library lists playback history, newest first. Streamed songs are saved as real library rows |
-| Playlist import | Import a Spotify playlist link into your library. **In progress**: not released yet; per-track matching, retries and YouTube Music links are still to come |
-| Playback | `youtube://` is a first-class cloud scheme in the player engine: warmed, resolved, cached, and re-resolved inline on cache miss like the Navidrome/Jellyfin proxies |
-| Connectivity | `NET_CAPABILITY_VALIDATED` is no longer required to consider the device online, which used to strand captive-portal and VPN users offline |
-| Lyrics | Embedded tag reads are skipped for proxied schemes instead of failing on an unreadable URI |
-| Branding | NeonPlayer name, launcher icons, About screen and attribution |
+| Playback | Media3 engine with FFmpeg, gapless playback, crossfade, equalizer |
+| Local library | Scanning, albums, artists, genres, folders, favorites, playlists, listening stats, metadata editing |
+| Self-hosted servers | Navidrome/Subsonic and Jellyfin: sync, streaming, private offline downloads |
+| Lyrics | Embedded, `.lrc` files and LRCLIB |
+| Look and feel | Material 3 interface, colors taken from artwork, Glance home-screen widgets |
+| Data | Backup and restore, MusicBrainz matching |
+
+### Added by NeonPlayer
+
+| Area | What you get |
+| --- | --- |
+| YouTube Music | Search YouTube Music and stream results through a local proxy. Search shows local and YouTube results together, and each song has a badge for where it came from |
+| YouTube downloads | Save one track, or a whole playlist in one tap, for offline listening. Downloads are tagged with song metadata |
+| Offline playlists | An opened YouTube playlist stays readable offline. Songs you play or favourite are kept offline automatically |
+| Library History | A History tab lists what you played, newest first. Streamed songs are saved as real library rows |
+| Playlist import | Spotify and YouTube playlist links become library playlists (see below) |
+| No duplicates | Duplicate YouTube song rows are merged once at app start, and new ones are no longer created |
+| Junk-sound filter | Hides WhatsApp and Telegram voice notes and system sounds from the local library. On by default |
+| Per-song resume | Long songs and podcasts continue where you left off |
+| Incognito mode | Pauses history, stats, scrobbles, resume positions and search history |
+| Connectivity | The app no longer needs Android to report a "validated" network, so captive-portal and VPN users are not stuck offline |
+| Debug icon | Debug builds have their own orange DEV launcher icon |
+
+## Install
+
+1. Open the [latest release](https://github.com/addynoven/NeonPlayer/releases/latest).
+2. Download one APK:
+   - `NeonPlayer-<version>-arm64-v8a.apk`: smaller, for any recent 64-bit ARM phone (most phones).
+   - `NeonPlayer-<version>-universal.apk`: larger, works on every ABI. Use it if unsure.
+3. Open the file and allow installing from your browser or file manager when Android asks.
+
+Releases are signed with the same key, so a new release installs over an old one and keeps
+your data. The first launch asks for permission to read your audio files; the app then scans
+your library. YouTube features need an internet connection.
+
+## Import a playlist
+
+In the playlist creation dialog, pick **Import playlist** and paste a link. The app detects
+the link type and shows "YouTube playlist" or "Spotify playlist" before you tap Import.
+
+- **YouTube or YouTube Music playlist link:** the tracks are loaded and saved as a playlist.
+- **Spotify playlist link** (`open.spotify.com/playlist/...`): each track is looked up on
+  YouTube and the best match is used. A scoring matcher compares title, artist and duration
+  and gives each match a confidence of HIGH, MEDIUM or LOW. The result screen lists the
+  matches worth double-checking and the tracks not found, and lets you retry the misses.
+  On the maintainer's own test playlist, 100 of 100 tracks matched.
+
+Limits to expect:
+
+- Spotify's public page returns at most 100 tracks. For a longer playlist the app imports
+  the first 100 and shows a notice.
+- Private playlists cannot be read. Spotify can also refuse a request from some networks;
+  the app says so and you can retry later.
+- Only metadata comes from Spotify. Audio always plays from YouTube.
+- You can cancel a running import; nothing is saved in that case.
+
+## Settings worth knowing
+
+| Setting | Where | Default | Effect |
+| --- | --- | --- | --- |
+| Hide voice messages and system sounds | Library | On | Skips WhatsApp and Telegram voice notes, ringtones, alarms and call recordings when scanning local audio |
+| Remember position per song | Playback | On | Saves your position every 5 seconds and seeks back when the song starts again. Positions under 5 s, within the last 10 s, or (for songs under 8 minutes) past 90 % are ignored |
+| Incognito mode | Playback | Off | Stops recording history, stats, scrobbles, resume positions and search history. Playback is unchanged. An "Incognito" pill shows while on; tap it to turn it off |
+
+## Build from source
+
+You need JDK 21 and the Android SDK (compile and target SDK 37).
+
+```sh
+git clone https://github.com/addynoven/NeonPlayer.git
+cd NeonPlayer
+./gradlew :app:assembleDebug            # one APK per ABI
+./gradlew :app:assembleDebug -Ppixelplayer.enableAbiSplits=false   # one universal APK
+./gradlew :app:testDebugUnitTest        # unit tests
+```
+
+The debug build is a separate app, **NeonPlayer [D]** (application id suffix `.debug`,
+orange DEV icon), so it installs next to the release app without touching its data.
+The release build keeps the application id `com.theveloper.pixelplay`, which lets existing
+installs upgrade in place. Sources stay in the upstream package
+`com.lostf1sh.pixelplayeross` to keep merges mechanical.
+
+A full Android build is heavy. Run it on a development machine, not on a shared or
+production server.
+
+```text
+app/src/main/java/com/lostf1sh/pixelplayeross/
+- data/             Room, repositories, preferences, services, workers
+                    (ours: data/youtube, spotify, playlist, junk, resume, neon)
+- di/               Hilt modules
+- presentation/     Compose screens, components, navigation, ViewModels
+- ui/               Theme and Glance widgets
+- utils/            Shared utilities
+baselineprofile/    Macrobenchmark and baseline profile generation
+```
+
+[`docs/OUR_CODE.md`](docs/OUR_CODE.md) lists every file we added and every upstream file we
+edit. [`docs/CONTRIBUTING-additive.md`](docs/CONTRIBUTING-additive.md) explains the rule for
+new code: add new files, and keep edits to upstream files to small marked hooks.
+
+## Release process
+
+Releases are built by GitHub Actions, not by hand.
+
+1. Raise `APP_VERSION_NAME` and `APP_VERSION_CODE` in `gradle.properties` and merge that
+   change to `main`.
+2. Push a tag named `vX.Y.Z` that matches `APP_VERSION_NAME` (for example `v1.25.0`).
+3. The **Release** workflow builds a signed arm64 APK and a signed universal APK, checks
+   their signatures and publishes a GitHub release with both attached.
+
+Per-push and per-pull-request CI is frozen on purpose. Only the Release workflow builds
+automatically; the debug-build workflow runs only when started by hand. Signing secrets,
+manual runs and re-running a release are described in
+[`docs/NEON_RELEASE.md`](docs/NEON_RELEASE.md). The latest release is v1.25.0.
 
 ## Upstream relationship
 
 | Question | Answer |
 | --- | --- |
 | Upstream | [`PixelPlayerHQ/PixelPlayerOSS`](https://github.com/PixelPlayerHQ/PixelPlayerOSS), branch `main` |
-| Base commit of this port | `1664e8e63` (2026-11-21) |
-| Previous base | `PixelPlayerHQ/PixelPlayer` @ `cf56a2cf` (2026-07-13), archived upstream |
-| License | GPL-3.0, inherited from PixelPlayerOSS |
-| Attribution | `LICENSE`, `THIRD_PARTY_NOTICES.md`, `app/src/main/assets/licenses/` |
-
-`main` is a normal git descendant of upstream: its history is `PixelPlayerOSS/main`
-(`1664e8e63`) plus 24 NeonPlayer commits, so newer upstream releases merge in — no
-re-porting. (`master` is something else: the archived pre-port fork of
-`PixelPlayerHQ/PixelPlayer`, whose history really is unrelated and is kept only as a
-backup.)
+| How we follow it | `main` is a git descendant of upstream, so new upstream releases are merged in, never re-ported |
+| Base of the port | upstream commit `1664e8e63` (2026-11-21) |
+| Earlier history | Before the port, NeonPlayer was based on the archived `PixelPlayerHQ/PixelPlayer`; that old tree is kept on the `master` branch as a backup |
 
 Check whether upstream has anything new:
 
@@ -54,79 +149,23 @@ git rev-list --count main..oss/main   # commits we are behind
 git log --oneline main..oss/main      # what would come in
 ```
 
-Sync when that count is not zero — either merge the weekly `upstream-sync` pull request
-opened by `.github/workflows/upstream-sync.yml`, or run it locally:
+Sync when that count is not zero: merge the weekly `upstream-sync` pull request opened by
+`.github/workflows/upstream-sync.yml`, or run it locally:
 
 ```sh
 ./scripts/sync-upstream.sh            # merges into sync/upstream-YYYYmmdd-HHMM
 ```
 
-Both end in the same check: `./gradlew :app:assembleDebug :app:testDebugUnitTest`, then
-play one YouTube track past the one-minute mark. The files both sides edit, the Room
-schema rule and the NewPipeExtractor pin are in
-[`docs/UPSTREAM_SYNC.md`](docs/UPSTREAM_SYNC.md) — read it before resolving a conflict.
+Both end with a debug build, the unit tests, and playing one YouTube track past the
+one-minute mark. The files both sides edit, the Room schema rule and the NewPipeExtractor
+pin are in [`docs/UPSTREAM_SYNC.md`](docs/UPSTREAM_SYNC.md). Read it before resolving a
+conflict.
 
-Last checked 2026-11-28: 24 commits ahead, 0 behind; upstream tip `1664e8e63`
-(2026-11-21), so there was nothing to merge.
-
-## Features
-
-Local playback, self-hosted streaming, and the Material 3 UI come from upstream: Media3
-playback engine with FFmpeg, gapless playback and crossfade; local library scanning,
-albums, artists, genres, folders, favorites, playlists, stats and metadata editing;
-Navidrome/Subsonic and Jellyfin sync, streaming and private offline downloads; embedded,
-`.lrc` and LRCLIB lyrics; artwork palette extraction; MusicBrainz matching; Glance widgets;
-backup and restore.
-
-## Requirements
-
-| Requirement | Version |
-| --- | --- |
-| Android | 11 or newer, API 30+ |
-| JDK | 21 |
-| Android SDK | compile/target 37 |
-
-## Build from source
-
-```sh
-git clone https://github.com/addynoven/NeonPlayer.git
-cd NeonPlayer
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleDebug
-```
-
-Universal debug APK:
-
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
-```
-
-Unit tests:
-
-```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:testDebugUnitTest
-```
-
-Version and update metadata live in `gradle.properties` (`APP_VERSION_NAME`,
-`APP_VERSION_CODE`). Sources stay in the upstream package
-`com.lostf1sh.pixelplayeross` to keep the port mechanical, while the application id is
-`com.theveloper.pixelplay` so existing NeonPlayer installs upgrade in place.
-
-## Project structure
-
-```text
-app/src/main/java/com/lostf1sh/pixelplayeross/
-- data/             Room, repositories, preferences, services, workers (+ data/youtube)
-- di/               Hilt modules and qualifiers
-- presentation/     Compose screens, components, navigation, ViewModels
-- ui/               Theme and Glance widgets
-- utils/            Shared utilities
-
-baselineprofile/      Macrobenchmark and baseline profile generation
-```
-
-## License
+## License and credits
 
 NeonPlayer is distributed under the GNU General Public License v3.0; see [`LICENSE`](LICENSE).
 It is a derivative work of PixelPlayerOSS (GPL-3.0) and PixelPlayer, and it ships the
-upstream attribution assets unchanged. If you distribute a build, you must also make the
-corresponding source available under the same license.
+upstream attribution assets unchanged. Third-party notices are in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and `app/src/main/assets/licenses/`. If you
+distribute a build, you must also make the corresponding source available under the same
+license.
