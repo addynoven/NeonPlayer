@@ -46,6 +46,9 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `app/src/main/res/values/strings_playlist_import.xml` | Strings for playlist import and the song picker's YouTube mode. |
 | `test/data/spotify/SpotifyPlaylistParserTest.kt`, `test/data/playlist/SpotifyTrackMatcherTest.kt`, `test/data/playlist/ImportedPlaylistSourcesTest.kt`, `test/data/playlist/PlaylistLinkDetectorTest.kt`, and `app/src/test/resources/spotify/` | Unit tests for the import, with three saved sample pages. The samples are hand-written from the documented shapes, not captured from Spotify. |
 | New test files in upstream test folders: `test/data/audio/Mp4MetadataWriterTest.kt`, `test/data/database/CloudSongEntitiesTest.kt`, `test/data/database/SongEntitySourceTypeTest.kt`, `test/data/offline/CloudOfflineRepositoryTrimTest.kt`, `test/data/offline/OfflineAutoSaveManagerTest.kt`, `test/data/worker/CloudDownloadRetryTest.kt`, `test/data/worker/ContentRangeTest.kt`, `test/presentation/screens/SongStreamLoadingTest.kt`, `test/presentation/viewmodel/PlaylistCoversMemoryTest.kt` | Tests for the code above. They sit in upstream folders, but the files are new, so they cannot conflict. |
+| `pp/data/neon/NeonSettings.kt` | Our own settings file (SharedPreferences `neon_settings`): junk filter, resume, incognito. Also holds `IncognitoGate`. Loaded by one hook in `PixelPlayerApplication`. |
+| `pp/data/junk/JunkSoundFilter.kt`, `test/data/junk/JunkSoundFilterTest.kt` | Built-in ban list (voice notes, system sounds) and the SQL clause appended to the local audio selection. `.nomedia` folders are already skipped by MediaStore. |
+| `pp/presentation/neon/NeonSettingsItems.kt`, `app/src/main/res/values/strings_neon_settings.xml` | Our switches in Settings (junk filter in Library, resume and incognito in Playback). |
 
 ## 2. Upstream files we edit
 
@@ -104,6 +107,9 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/screens/LibraryScreen.kt` | 17 | Opens the import dialog from the chooser. |
 | `presentation/viewmodel/PlayerViewModel.kt` | 12 | Two functions: YouTube search for the song picker, and saving a picked YouTube song to the library. |
 | `presentation/viewmodel/PlaylistViewModel.kt` | 6 | Injects the import repository and creates the import controller. |
+| `utils/MediaStoreSelectionUtils.kt` | 6 | NEON hook: the return of `buildLocalAudioSelection` goes through `JunkSoundFilter.apply`. Covers the sync scan, deletion detection and folder counts. |
+| `PixelPlayerApplication.kt` | 3 | NEON hook: `NeonSettings.init(this)` in `onCreate`. |
+| `presentation/screens/SettingsCategoryScreen.kt` | 2 | NEON hooks: our junk-filter switch (Library > Filtering) and our playback switches. |
 
 ### Tests (upstream files we edit)
 
