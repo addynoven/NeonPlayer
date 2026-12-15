@@ -64,19 +64,8 @@ class SearchStateHolder @Inject constructor(
     private val localResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     private val youTubeResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     private var youTubeJob: Job? = null
-    // NEON: source filter (All / YouTube / SoundCloud) applied to the remote half of the results.
+    // NEON: raw online hits of the latest search, so library rows from the same sources can join the mix.
     private var lastRemoteHits: com.lostf1sh.pixelplayeross.data.soundcloud.RemoteSearchHits? = null
-    private val _searchSourceFilter = MutableStateFlow(com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceFilter.ALL)
-    val searchSourceFilter = _searchSourceFilter.asStateFlow()
-
-    fun setSearchSourceFilter(filter: com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceFilter) {
-        if (_searchSourceFilter.value == filter) return
-        _searchSourceFilter.value = filter
-        lastRemoteHits?.let { hits ->
-            youTubeResults.value = com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceMix.mix(hits, filter).toImmutableList()
-            publishResults()
-        }
-    }
 
     private val _searchResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     val searchResults = _searchResults.asStateFlow()
@@ -171,7 +160,8 @@ class SearchStateHolder @Inject constructor(
     private fun publishResults() {
         // YouTube can return the same video twice, and its list is merged with the library's.
         // The list keys rows by song id, so duplicates here are a crash, not a cosmetic issue.
-        val merged = (localResults.value + youTubeResults.value)
+        val merged = com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceMix // NEON: SoundCloud first, then alternating runs
+            .combine(localResults.value, youTubeResults.value, lastRemoteHits)
             .distinctBy { result ->
                 when (result) {
                     is SearchResultItem.SongItem -> "song_${result.song.id}"
@@ -224,7 +214,7 @@ class SearchStateHolder @Inject constructor(
                 query, songs, soundCloudSongs.await(), playlists, soundCloudPlaylists.await()
             )
             youTubeResults.value = com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceMix
-                .mix(lastRemoteHits!!, _searchSourceFilter.value).toImmutableList()
+                .mix(lastRemoteHits!!).toImmutableList()
             publishResults()
         }
     }

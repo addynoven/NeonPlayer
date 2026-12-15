@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.soundcloud
 
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.model.SearchResultItem
+import com.lostf1sh.pixelplayeross.data.model.SongSource
 import com.lostf1sh.pixelplayeross.data.youtube.YouTubePlaylistSummary
 import org.junit.jupiter.api.Test
 
@@ -22,83 +23,112 @@ class SearchSourceMixTest {
         return best
     }
 
+    private fun runs(list: List<String>): List<Int> {
+        val out = mutableListOf<Int>()
+        var run = 0
+        var last = ""
+        for (item in list) {
+            if (item.take(2) == last) run++ else { if (run > 0) out += run; run = 1 }
+            last = item.take(2)
+        }
+        out += run
+        return out
+    }
+
     @Test
-    fun `sources alternate with runs of at most three while both have items`() {
-        listOf("night", "flume", "lofi beats", "a", "the weeknd").forEach { query ->
-            val mixed = SearchSourceMix.interleave(yt, sc, query)
+    fun `soundcloud is always first then runs alternate with at most three in a row`() {
+        listOf("night", "flume", "lofi beats", "a", "the weeknd", "x", "").forEach { query ->
+            val mixed = SearchSourceMix.interleave(sc, yt, query)
             assertThat(mixed).hasSize(24)
+            assertThat(mixed.first()).startsWith("sc")
             assertThat(maxRun(mixed)).isAtMost(3)
-            // Both sources appear in the first six rows: no "all YouTube first".
-            assertThat(mixed.take(6).map { it.take(2) }.toSet()).containsExactly("yt", "sc")
+            // Both sources show up near the top: no "all of one source first".
+            assertThat(mixed.take(7).map { it.take(2) }.toSet()).containsExactly("yt", "sc")
         }
     }
 
     @Test
     fun `each source keeps its own order`() {
-        val mixed = SearchSourceMix.interleave(yt, sc, "q")
+        val mixed = SearchSourceMix.interleave(sc, yt, "q")
         assertThat(mixed.filter { it.startsWith("yt") }).containsExactlyElementsIn(yt).inOrder()
         assertThat(mixed.filter { it.startsWith("sc") }).containsExactlyElementsIn(sc).inOrder()
     }
 
     @Test
-    fun `run lengths vary between queries and within one list`() {
-        val lists = listOf("a", "b", "c", "d", "e", "f").map { SearchSourceMix.interleave(yt, sc, it) }
-        assertThat(lists.toSet().size).isGreaterThan(1)
-        val runs = mutableListOf<Int>()
-        var run = 0
-        var last = ""
-        for (item in SearchSourceMix.interleave(yt, sc, "variety")) {
-            if (item.take(2) == last) run++ else { if (run > 0) runs += run; run = 1 }
-            last = item.take(2)
+    fun `no fixed rhythm consecutive runs differ and lengths vary`() {
+        listOf("a", "b", "flume", "night", "variety", "z9").forEach { query ->
+            val full = runs(SearchSourceMix.interleave(sc, yt, query))
+            // The last run can be cut short by the end of a list; every run before it is compared.
+            val body = full.dropLast(1)
+            body.zipWithNext().forEach { (x, y) -> assertThat(x).isNotEqualTo(y) }
+            assertThat(body.toSet().size).isGreaterThan(1)
         }
-        assertThat(runs.toSet().size).isGreaterThan(1)
+        val lists = listOf("a", "b", "c", "d", "e", "f").map { SearchSourceMix.interleave(sc, yt, it) }
+        assertThat(lists.toSet().size).isGreaterThan(1)
     }
 
     @Test
     fun `same query gives the same list every time`() {
-        val first = SearchSourceMix.interleave(yt, sc, "flume")
-        repeat(5) { assertThat(SearchSourceMix.interleave(yt, sc, "flume")).isEqualTo(first) }
+        val first = SearchSourceMix.interleave(sc, yt, "flume")
+        repeat(5) { assertThat(SearchSourceMix.interleave(sc, yt, "flume")).isEqualTo(first) }
     }
 
     @Test
     fun `an empty or exhausted source lets the other fill the rest`() {
         assertThat(SearchSourceMix.interleave(yt, emptyList(), "q")).isEqualTo(yt)
-        assertThat(SearchSourceMix.interleave(emptyList(), sc, "q")).isEqualTo(sc)
+        assertThat(SearchSourceMix.interleave(emptyList(), yt, "q")).isEqualTo(yt)
         assertThat(SearchSourceMix.interleave(emptyList<String>(), emptyList(), "q")).isEmpty()
-        val mixed = SearchSourceMix.interleave(listOf("yt1"), sc, "q")
+        val mixed = SearchSourceMix.interleave(listOf("sc1"), yt, "q")
         assertThat(mixed).hasSize(13)
-        assertThat(mixed.filter { it.startsWith("sc") }).containsExactlyElementsIn(sc).inOrder()
+        assertThat(mixed.first()).isEqualTo("sc1")
+        assertThat(mixed.filter { it.startsWith("yt") }).containsExactlyElementsIn(yt).inOrder()
     }
 
     private fun playlist(id: String) = YouTubePlaylistSummary(id, id, null, null, null)
 
     @Test
-    fun `mix honours the source filter and keeps songs before playlists`() {
+    fun `mix puts songs before playlists and soundcloud first in each`() {
         val hits = RemoteSearchHits(
-            query = "q",
-            youTubeSongs = listOf(song("1")),
-            soundCloudSongs = listOf(song("2")),
+            query = "flume",
+            youTubeSongs = listOf(song("y1"), song("y2")),
+            soundCloudSongs = listOf(song("s1"), song("s2")),
             youTubePlaylists = listOf(playlist("PLyt")),
             soundCloudPlaylists = listOf(playlist("sc~u~p"))
         )
-        val all = SearchSourceMix.mix(hits, SearchSourceFilter.ALL)
-        assertThat(all.take(2).all { it is SearchResultItem.SongItem }).isTrue()
-        assertThat(all.drop(2).all { it is SearchResultItem.YouTubePlaylistItem }).isTrue()
-        assertThat(all).hasSize(4)
-
-        val onlyYt = SearchSourceMix.mix(hits, SearchSourceFilter.YOUTUBE)
-        assertThat(onlyYt).containsExactly(
-            SearchResultItem.SongItem(song("1")), SearchResultItem.YouTubePlaylistItem(playlist("PLyt"))
-        ).inOrder()
-        val onlySc = SearchSourceMix.mix(hits, SearchSourceFilter.SOUNDCLOUD)
-        assertThat(onlySc).containsExactly(
-            SearchResultItem.SongItem(song("2")), SearchResultItem.YouTubePlaylistItem(playlist("sc~u~p"))
-        ).inOrder()
+        val all = SearchSourceMix.mix(hits)
+        assertThat(all).hasSize(6)
+        assertThat(all.take(4).all { it is SearchResultItem.SongItem }).isTrue()
+        assertThat((all.first() as SearchResultItem.SongItem).song.id).isEqualTo("s1")
+        assertThat((all[4] as SearchResultItem.YouTubePlaylistItem).playlist.id).isEqualTo("sc~u~p")
     }
 
-    private fun song(id: String) = com.lostf1sh.pixelplayeross.data.model.Song(
+    @Test
+    fun `library songs saved from youtube do not lead the list`() {
+        val libraryYouTube = song("lib-yt", SongSource.YOUTUBE)
+        val libraryLocal = song("lib-local", SongSource.LOCAL)
+        val hits = RemoteSearchHits("flume", listOf(song("y1")), listOf(song("s1")), emptyList(), emptyList())
+        val online = SearchSourceMix.mix(hits)
+        val combined = SearchSourceMix.combine(
+            local = listOf(SearchResultItem.SongItem(libraryYouTube), SearchResultItem.SongItem(libraryLocal)),
+            online = online,
+            hits = hits
+        )
+        val songIds = combined.filterIsInstance<SearchResultItem.SongItem>().map { it.song.id }
+        // Local file first, then the mix starting with SoundCloud.
+        assertThat(songIds.first()).isEqualTo("lib-local")
+        assertThat(songIds[1]).isEqualTo("s1")
+        assertThat(songIds).containsExactly("lib-local", "s1", "lib-yt", "y1").inOrder()
+    }
+
+    @Test
+    fun `without online hits the library list is unchanged`() {
+        val local = listOf<SearchResultItem>(SearchResultItem.SongItem(song("a", SongSource.YOUTUBE)))
+        assertThat(SearchSourceMix.combine(local, emptyList(), null)).isEqualTo(local)
+    }
+
+    private fun song(id: String, source: SongSource = SongSource.LOCAL) = com.lostf1sh.pixelplayeross.data.model.Song(
         id = id, title = id, artist = "a", artistId = 1L, album = "b", albumId = 1L,
         path = "/p/$id", contentUriString = "u$id", albumArtUriString = null, duration = 1L,
-        mimeType = "audio/mpeg", bitrate = 128, sampleRate = 44_100
+        mimeType = "audio/mpeg", bitrate = 128, sampleRate = 44_100, sourceType = source
     )
 }

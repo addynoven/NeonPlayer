@@ -14,14 +14,18 @@ one hook in `MusicService`). The engine hands ExoPlayer the playlist URL directl
 for HLS); seeking is native. New dependency: `androidx.media3:media3-exoplayer-hls` (same version as the other
 media3 libraries). A track with no HLS stream is treated as unavailable in the player and in imports.
 
-## Search mix (after the phone test)
+## Search mix (after the phone tests)
 
-Songs and playlists from YouTube and SoundCloud are interleaved in runs of 1 to 3 (`SearchSourceMix`, seeded by the
-query so the order is stable), never more than 3 of one source in a row while both have items. SoundCloud
-playlists are shown as the existing YouTube playlist cards with ids `sc~user~name`; `YouTubeMusicRepository.fetchPlaylist`
-asks `SoundCloudPlaylistBridge` first, so the detail screen and the play button work unchanged. Chips
-All sources / YouTube / SoundCloud narrow the remote results. Not done: SoundCloud playlist cover collage (the
-thumbnail is used) and offline download of a SoundCloud playlist.
+On the existing chips only. Online songs and playlists from SoundCloud and YouTube are interleaved by
+`SearchSourceMix`: the first item is always SoundCloud, then runs of 1 to 3 alternate (a run never has the same
+length as the one before, so no fixed rhythm), never more than 3 of one source in a row while both have items,
+seeded by the query so the order is stable. One source empty: the other fills the list. Library songs that were
+saved from YouTube or SoundCloud join their source's side of the mix (otherwise a library full of YouTube rows
+led the list); local files and other library rows stay first. SoundCloud playlists are shown as the YouTube
+playlist cards with ids `sc~user~name`; `YouTubeMusicRepository.fetchPlaylist` asks `SoundCloudPlaylistBridge`
+first. Albums and Artists chips: no online mix, because the app has no YouTube album/artist search and SoundCloud
+albums are playlists (they appear under Playlists); SoundCloud users could be searched but there is no artist
+page for them.
 
 ## Phase 1: what was wired (and where the hooks are)
 
