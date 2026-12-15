@@ -175,7 +175,8 @@ import com.lostf1sh.pixelplayeross.presentation.components.MultiSelectionBottomS
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistMultiSelectionBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DeletePlaylistsConfirmationDialog
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistCreationTypeDialog
-import com.lostf1sh.pixelplayeross.presentation.components.ImportPlaylistDialog
+import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource // NEON:
+import com.lostf1sh.pixelplayeross.presentation.playlistimport.NeonPlaylistImportDialog // NEON:
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SelectionActionRow
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SelectionCountPill
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemePair
@@ -409,7 +410,7 @@ fun LibraryScreen(
     }.collectAsStateWithLifecycle(initialValue = false)
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
-    var showPlaylistImportDialog by remember { mutableStateOf(false) }
+    var neonImportSource by remember { mutableStateOf<PlaylistImportSource?>(null) } // NEON: null = import dialog closed
 
     val m3uImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1842,33 +1843,20 @@ fun LibraryScreen(
             showPlaylistCreationTypeDialog = false
             smartMixViewModel.open(SmartMixTarget.Library)
         },
-        onYouTubeImportSelected = {
+        onYouTubeImportSelected = { // NEON:
             showPlaylistCreationTypeDialog = false
-            playlistViewModel.dismissPlaylistImport()
-            showPlaylistImportDialog = true
+            neonImportSource = PlaylistImportSource.YOUTUBE
         },
-        onSpotifyImportSelected = {
+        onSpotifyImportSelected = { // NEON:
             showPlaylistCreationTypeDialog = false
-            playlistViewModel.dismissPlaylistImport()
-            showPlaylistImportDialog = true
+            neonImportSource = PlaylistImportSource.SPOTIFY
         }
     )
 
-    ImportPlaylistDialog(
-        visible = showPlaylistImportDialog,
-        progress = playlistViewModel.playlistImportProgress.collectAsStateWithLifecycle().value,
-        onDismiss = {
-            showPlaylistImportDialog = false
-            playlistViewModel.dismissPlaylistImport()
-        },
-        onImportClick = { source, link ->
-            when (source) {
-                com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource.YOUTUBE ->
-                    playlistViewModel.importYouTubePlaylist(link)
-                com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource.SPOTIFY ->
-                    playlistViewModel.importSpotifyPlaylist(link)
-            }
-        }
+    NeonPlaylistImportDialog( // NEON:
+        source = neonImportSource,
+        controller = playlistViewModel.neonImport,
+        onDismiss = { neonImportSource = null }
     )
 
     CreatePlaylistDialog(

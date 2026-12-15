@@ -14,9 +14,8 @@ import com.lostf1sh.pixelplayeross.data.model.fromPlaylistSource
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylist
 import com.lostf1sh.pixelplayeross.data.model.toPlaylistSource
 import com.lostf1sh.pixelplayeross.data.playlist.M3uManager
-import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportRepository
-import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource
-import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportProgress
+import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportRepository // NEON:
+import com.lostf1sh.pixelplayeross.presentation.playlistimport.PlaylistImportController // NEON:
 import com.lostf1sh.pixelplayeross.data.playlist.SmartPlaylistBuilder
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
@@ -76,9 +75,12 @@ class PlaylistViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val dailyMixManager: DailyMixManager,
     private val m3uManager: M3uManager,
-    private val playlistImportRepository: PlaylistImportRepository,
+    private val playlistImportRepository: PlaylistImportRepository, // NEON:
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+
+    // NEON: playlist import from a YouTube or Spotify link. Logic lives in presentation/playlistimport.
+    val neonImport = PlaylistImportController(playlistImportRepository, viewModelScope)
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()
@@ -452,37 +454,6 @@ class PlaylistViewModel @Inject constructor(
                 Timber.tag("PlaylistViewModel").e(e, "Error importing M3U")
             }
         }
-    }
-
-    val playlistImportProgress: StateFlow<PlaylistImportProgress?>
-        get() = playlistImportRepository.progress
-
-    /** Imports a pasted YouTube playlist link; tracks stream from YouTube as usual. */
-    fun importYouTubePlaylist(link: String) = startPlaylistImport(PlaylistImportSource.YOUTUBE, link)
-
-    /** Imports a pasted Spotify playlist link; every track is matched to a YouTube source. */
-    fun importSpotifyPlaylist(link: String) = startPlaylistImport(PlaylistImportSource.SPOTIFY, link)
-
-    private fun startPlaylistImport(source: PlaylistImportSource, link: String) {
-        val trimmed = link.trim()
-        if (trimmed.isEmpty()) return
-        // A second tap during a running import would restart it from zero; the dialog
-        // disables its button too, but this keeps the viewmodel honest on its own.
-        val running = playlistImportRepository.progress.value?.let { !it.isDone } == true
-        if (running) return
-        viewModelScope.launch {
-            val result = when (source) {
-                PlaylistImportSource.YOUTUBE -> playlistImportRepository.importYouTubePlaylist(trimmed)
-                PlaylistImportSource.SPOTIFY -> playlistImportRepository.importSpotifyPlaylist(trimmed)
-            }
-            result.onFailure { error ->
-                Timber.tag("PlaylistViewModel").e(error, "Playlist import failed (%s)", source)
-            }
-        }
-    }
-
-    fun dismissPlaylistImport() {
-        playlistImportRepository.clearProgress()
     }
 
     fun exportM3u(playlist: Playlist, uri: Uri, context: android.content.Context) {

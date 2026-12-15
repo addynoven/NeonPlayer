@@ -3,53 +3,90 @@ package com.lostf1sh.pixelplayeross.data.playlist
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.spotify.SpotifyFetchError
+import com.lostf1sh.pixelplayeross.data.spotify.SpotifyImportException
 import com.lostf1sh.pixelplayeross.data.spotify.SpotifyPlaylistRepository
+import com.lostf1sh.pixelplayeross.data.spotify.SpotifyPlaylistTrack
 import com.lostf1sh.pixelplayeross.data.youtube.YouTubeMusicRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class PlaylistImportSource(val label: String) {
-    YOUTUBE("YouTube"),
-    SPOTIFY("Spotify")
+enum class PlaylistImportSource {
+    YOUTUBE,
+    SPOTIFY
 }
 
+/** Playlist.source values for playlists created by an import. Other code reads these. */
+object ImportedPlaylistSources {
+    const val YOUTUBE = "YOUTUBE"
+    const val SPOTIFY = "SPOTIFY"
+
+    fun isImported(source: String): Boolean = PlaylistImportSource.entries.any { it.name == source }
+}
+
+/** Why an import stopped. The UI turns each value into a message. */
+enum class PlaylistImportError {
+    INVALID_LINK,
+    SPOTIFY_REFUSED,
+    SPOTIFY_NOT_FOUND,
+    SPOTIFY_UNAVAILABLE,
+    SPOTIFY_EMPTY,
+    YOUTUBE_FAILED,
+    NO_MATCHES,
+    SAVE_FAILED,
+    CANCELLED
+}
+
+enum class MissReason {
+    /** YouTube answered and no result was a believable match. */
+    NOT_FOUND,
+    /** The YouTube search itself failed, so the track was never really checked. */
+    SEARCH_FAILED
+}
+
+data class MissedTrack(val track: SpotifyPlaylistTrack, val reason: MissReason)
+
 /**
- * Live status of a playlist import, so the dialog can show "resolved 12 of 47" instead of a
- * blind spinner — a Spotify import of a 100-track list can run for a couple of minutes.
+ * Live state of an import, so the dialog can show "matched 12 · not found 3 of 47" instead of a
+ * blind spinner. A Spotify import matches every track against YouTube and can take a minute or two.
  */
 data class PlaylistImportProgress(
     val source: PlaylistImportSource,
     val playlistTitle: String? = null,
-    val resolvedTracks: Int = 0,
     val totalTracks: Int = 0,
-    val failedTracks: Int = 0,
+    val checkedTracks: Int = 0,
+    val matchedTracks: Int = 0,
+    val misses: List<MissedTrack> = emptyList(),
+    /** Spotify tracks past [PlaylistImportRepository.MAX_SPOTIFY_TRACKS] that were not searched. */
+    val skippedBeyondLimit: Int = 0,
     val currentTrack: String? = null,
+    val isRetrying: Boolean = false,
+    val retryTotal: Int = 0,
     val isDone: Boolean = false,
-    val errorMessage: String? = null,
+    val error: PlaylistImportError? = null,
     val importedPlaylistId: String? = null
 )
 
 /**
- * Turns a pasted YouTube or Spotify playlist link into a real library playlist.
+ * Turns a YouTube or Spotify playlist link into a library playlist.
  *
- * Every track ends up sourced from YouTube: a YouTube link resolves through the existing
- * extractor, and a Spotify link — which only ever yields catalog metadata — is matched
- * track-by-track against YouTube search. The matched songs are saved into the library
- * database first, because playlist song ids only resolve for songs the library knows.
+ * Every song ends up sourced from YouTube. A YouTube link resolves through the existing
+ * extractor. A Spotify link only yields catalog metadata, so each track is searched on YouTube and
+ * kept only when [SpotifyTrackMatcher] accepts it. Matched songs are saved to the library before
+ * the playlist is created, because playlist song ids only resolve for songs the library knows.
+ *
+ * Nothing is saved until matching finishes, so a cancelled import leaves no playlist behind.
  */
 @Singleton
 class PlaylistImportRepository @Inject constructor(
@@ -60,197 +97,230 @@ class PlaylistImportRepository @Inject constructor(
     private val _progress = MutableStateFlow<PlaylistImportProgress?>(null)
     val progress: StateFlow<PlaylistImportProgress?> = _progress.asStateFlow()
 
-    fun clearProgress() {
-        _progress.value = null
+    fun begin(source: PlaylistImportSource) {
+        _progress.value = PlaylistImportProgress(source = source)
     }
 
-    suspend fun importYouTubePlaylist(linkOrId: String): Result<Playlist> {
-        _progress.value = PlaylistImportProgress(source = PlaylistImportSource.YOUTUBE)
-        val result = youtubeMusicRepository.fetchPlaylist(linkOrId)
-        val playlist = result.getOrNull()
-        if (playlist == null) {
-            val error = result.exceptionOrNull()
-            Timber.w(error, "YouTube playlist import failed for %s", linkOrId)
-            _progress.update {
-                it?.copy(
-                    isDone = true,
-                    errorMessage = error?.message ?: "Could not load that playlist"
-                )
-            }
-            return Result.failure(error ?: IllegalStateException("Could not load that playlist"))
+    /** Forgets a finished import. A running one is left alone. */
+    fun clearFinished() {
+        _progress.update { current -> if (current?.isDone == true) null else current }
+    }
+
+    /** Called when the user cancels. Nothing has been saved yet, so there is nothing to undo. */
+    fun markCancelled() {
+        mutate { it.copy(isDone = true, isRetrying = false, error = PlaylistImportError.CANCELLED) }
+    }
+
+    suspend fun importYouTube(link: String): Result<Playlist> {
+        val playlist = youtubeMusicRepository.fetchPlaylist(link).getOrElse { error ->
+            Timber.w(error, "YouTube playlist import failed")
+            return fail(PlaylistImportError.YOUTUBE_FAILED, error)
         }
-        _progress.update { it?.copy(playlistTitle = playlist.title, totalTracks = playlist.songs.size) }
-        return saveImportedSongs(
+        mutate { it.copy(playlistTitle = playlist.title, totalTracks = playlist.songs.size) }
+        if (playlist.songs.isEmpty()) {
+            return fail(PlaylistImportError.NO_MATCHES, IllegalStateException("YouTube playlist is empty"))
+        }
+        return saveAsPlaylist(
             source = PlaylistImportSource.YOUTUBE,
             title = playlist.title,
-            songs = playlist.songs
+            songs = playlist.songs,
+            misses = emptyList()
         )
     }
 
-    suspend fun importSpotifyPlaylist(linkOrId: String): Result<Playlist> {
-        _progress.value = PlaylistImportProgress(source = PlaylistImportSource.SPOTIFY)
-        val spotify = spotifyRepository.fetchPlaylist(linkOrId)
-        val spotifyPlaylist = spotify.getOrNull()
-        if (spotifyPlaylist == null) {
-            val error = spotify.exceptionOrNull()
-            Timber.w(error, "Spotify playlist import failed for %s", linkOrId)
-            _progress.update {
-                it?.copy(
-                    isDone = true,
-                    errorMessage = error?.message ?: "Could not load that Spotify playlist"
-                )
-            }
-            return Result.failure(error ?: IllegalStateException("Could not load that Spotify playlist"))
+    suspend fun importSpotify(link: String): Result<Playlist> {
+        val spotify = try {
+            spotifyRepository.fetchPlaylist(link)
+        } catch (e: SpotifyImportException) {
+            Timber.w(e, "Spotify playlist import failed: %s", e.reason)
+            return fail(e.reason.toImportError(), e)
         }
 
-        _progress.update {
-            it?.copy(
-                playlistTitle = spotifyPlaylist.name,
-                totalTracks = spotifyPlaylist.tracks.size
+        val tracks = spotify.tracks.take(MAX_SPOTIFY_TRACKS)
+        mutate {
+            it.copy(
+                playlistTitle = spotify.name,
+                totalTracks = tracks.size,
+                skippedBeyondLimit = spotify.tracks.size - tracks.size
             )
         }
-        val resolved = matchTracksToYouTube(spotifyPlaylist.tracks)
-        if (resolved.isEmpty()) {
-            val message = "Could not find any of these tracks on YouTube"
-            Timber.w(message)
-            _progress.update { it?.copy(isDone = true, errorMessage = message) }
-            return Result.failure(IllegalStateException(message))
-        }
-        return saveImportedSongs(
-            source = PlaylistImportSource.SPOTIFY,
-            title = spotifyPlaylist.name,
-            songs = resolved
-        )
-    }
 
-    /**
-     * Resolves every Spotify track against YouTube search, [SPOTIFY_MATCH_CONCURRENCY] at a
-     * time. Tracks with no believable match are skipped and counted, never guessed: a wrong
-     * match is worse than a gap in the playlist.
-     */
-    private suspend fun matchTracksToYouTube(
-        tracks: List<com.lostf1sh.pixelplayeross.data.spotify.SpotifyPlaylistTrack>
-    ): List<Song> = coroutineScope {
-        val semaphore = Semaphore(SPOTIFY_MATCH_CONCURRENCY)
-        val progressMutex = Mutex()
-
-        // Each track resolves into its own slot, so the playlist keeps Spotify's order even
-        // though the searches themselves race in parallel.
-        val slots = tracks.take(MAX_SPOTIFY_TRACKS)
-            .mapIndexed { index, track ->
-                async(Dispatchers.IO) {
-                    semaphore.withPermit {
-                        // A light stagger keeps NewPipe search requests from landing in one burst.
-                        delay((index % SPOTIFY_MATCH_CONCURRENCY) * SPOTIFY_SEARCH_STAGGER_MS)
-                        val song = resolveTrackOnYouTube(track)
-                        progressMutex.withLock {
-                            _progress.update {
-                                it?.copy(
-                                    resolvedTracks = it.resolvedTracks + (if (song != null) 1 else 0),
-                                    failedTracks = it.failedTracks + (if (song == null) 1 else 0),
-                                    currentTrack = track.title
-                                )
-                            }
-                        }
-                        song
-                    }
+        val results = matchAll(tracks, relaxed = false) { result ->
+            mutate { progress ->
+                when (result) {
+                    is TrackResult.Matched -> progress.copy(
+                        checkedTracks = progress.checkedTracks + 1,
+                        matchedTracks = progress.matchedTracks + 1,
+                        currentTrack = result.track.title
+                    )
+                    is TrackResult.Missed -> progress.copy(
+                        checkedTracks = progress.checkedTracks + 1,
+                        misses = progress.misses + result.missed,
+                        currentTrack = result.missed.track.title
+                    )
                 }
             }
-            .awaitAll()
-        slots.filterNotNull().distinctBy { it.id }
-    }
-
-    /** Searches "artist track" on YouTube and keeps the result that actually matches both. */
-    private suspend fun resolveTrackOnYouTube(track: com.lostf1sh.pixelplayeross.data.spotify.SpotifyPlaylistTrack): Song? {
-        val query = (track.artists.joinToString(" ") + " " + track.title).trim()
-        return try {
-            val results = youtubeMusicRepository.searchSongs(query).getOrNull().orEmpty()
-            results.firstOrNull { candidate -> isAcceptableMatch(track, candidate) }
-        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "YouTube match failed for Spotify track %s", track.title)
-            null
         }
+
+        val songs = results.filterIsInstance<TrackResult.Matched>().map { it.song }.distinctBy { it.id }
+        val misses = results.filterIsInstance<TrackResult.Missed>().map { it.missed }
+        if (songs.isEmpty()) {
+            mutate { it.copy(misses = misses, currentTrack = null) }
+            return fail(PlaylistImportError.NO_MATCHES, IllegalStateException("No Spotify track matched on YouTube"))
+        }
+        return saveAsPlaylist(
+            source = PlaylistImportSource.SPOTIFY,
+            title = spotify.name,
+            songs = songs,
+            misses = misses
+        )
     }
 
     /**
-     * Accepts a result when the normalized titles overlap strongly and at least one artist
-     * name appears in the uploader or title. Tighter than "first hit" on purpose: remixes,
-     * covers and radio cuts of the same song all surface on page one.
+     * Searches again for the tracks that were not found, with the looser title-only query and
+     * more candidates per track. New matches are added to the imported playlist. Returns how many
+     * tracks were newly matched.
      */
-    private fun isAcceptableMatch(
-        track: com.lostf1sh.pixelplayeross.data.spotify.SpotifyPlaylistTrack,
-        candidate: Song
-    ): Boolean {
-        val candidateTitle = normalizeForMatch(candidate.title)
-        val expectedTitle = normalizeForMatch(track.title)
-        if (expectedTitle.isBlank()) return true // Unmatchable metadata; take the top hit.
+    suspend fun retryMisses(): Result<Int> {
+        val current = _progress.value
+            ?: return Result.failure(IllegalStateException("No import to retry"))
+        val playlistId = current.importedPlaylistId
+            ?: return Result.failure(IllegalStateException("The import created no playlist"))
+        val retrying = current.misses
+        if (retrying.isEmpty()) return Result.success(0)
 
-        val titleOverlap = if (candidateTitle.contains(expectedTitle) || expectedTitle.contains(candidateTitle)) {
-            1f
-        } else {
-            val expectedWords = expectedTitle.split(' ').filter { it.length > 1 }
-            if (expectedWords.isEmpty()) return true
-            val hitWords = expectedWords.count { word -> candidateTitle.contains(word) }
-            hitWords.toFloat() / expectedWords.size
+        mutate {
+            it.copy(
+                isDone = false,
+                isRetrying = true,
+                error = null,
+                retryTotal = retrying.size,
+                checkedTracks = 0,
+                currentTrack = null
+            )
         }
-        if (titleOverlap < MIN_TITLE_OVERLAP) return false
+        val results = matchAll(retrying.map { it.track }, relaxed = true) { result ->
+            mutate { progress ->
+                progress.copy(checkedTracks = progress.checkedTracks + 1, currentTrack = result.trackTitle)
+            }
+        }
 
-        val haystack = normalizeForMatch(
-            candidate.title + " " + candidate.artist + " " + candidate.displayArtist
-        )
-        val artistMatches = track.artists.any { artist ->
-            val normalized = normalizeForMatch(artist)
-            normalized.length > 2 && haystack.contains(normalized)
+        val retried = results.filterIsInstance<TrackResult.Matched>()
+        val stillMissing = results.filterIsInstance<TrackResult.Missed>().map { it.missed }
+        val songs = retried.map { it.song }.distinctBy { it.id }
+        if (songs.isNotEmpty()) {
+            youtubeMusicRepository.saveSongsToLibrary(songs).onFailure { error ->
+                Timber.e(error, "Could not save retried songs")
+                return fail(PlaylistImportError.SAVE_FAILED, error)
+            }
+            playlistPreferencesRepository.addSongsToPlaylist(playlistId, songs.map { it.id })
         }
-        return artistMatches
+        mutate {
+            it.copy(
+                isDone = true,
+                isRetrying = false,
+                error = null,
+                checkedTracks = it.totalTracks,
+                matchedTracks = it.matchedTracks + retried.size,
+                misses = stillMissing,
+                currentTrack = null
+            )
+        }
+        return Result.success(retried.size)
     }
 
-    private suspend fun saveImportedSongs(
+    private suspend fun saveAsPlaylist(
         source: PlaylistImportSource,
         title: String,
-        songs: List<Song>
+        songs: List<Song>,
+        misses: List<MissedTrack>
     ): Result<Playlist> {
-        _progress.update { it?.copy(currentTrack = null) }
-        youtubeMusicRepository.saveSongsToLibrary(songs)
-            .onFailure { error ->
-                Timber.e(error, "Could not save imported songs for %s", title)
-                val message = "Could not save the tracks to the library"
-                _progress.update { it?.copy(isDone = true, errorMessage = message) }
-                return Result.failure(error)
-            }
-
+        mutate { it.copy(currentTrack = null, matchedTracks = songs.size, misses = misses) }
+        youtubeMusicRepository.saveSongsToLibrary(songs).onFailure { error ->
+            Timber.e(error, "Could not save imported songs for %s", title)
+            return fail(PlaylistImportError.SAVE_FAILED, error)
+        }
         val created = playlistPreferencesRepository.createPlaylist(
             name = title.ifBlank { "Imported playlist" },
             songIds = songs.map { it.id },
             source = source.name
         )
-        _progress.update {
-            it?.copy(
-                isDone = true,
-                errorMessage = null,
-                importedPlaylistId = created.id
-            )
-        }
-        Timber.d("Imported %s playlist %s with %d tracks", source, created.id, songs.size)
+        mutate { it.copy(isDone = true, error = null, importedPlaylistId = created.id) }
+        Timber.d("Imported %s playlist with %d tracks, %d not found", source, songs.size, misses.size)
         return Result.success(created)
     }
 
-    companion object {
-        /** A Spotify import searches YouTube per track; this keeps a 5000-track list sane. */
-        const val MAX_SPOTIFY_TRACKS = 100
-        private const val SPOTIFY_MATCH_CONCURRENCY = 3
-        private const val SPOTIFY_SEARCH_STAGGER_MS = 250L
-        private const val MIN_TITLE_OVERLAP = 0.5f
-
-        /** Strips what YouTube titles decorate with (remix tags, "Official Video", HD…) and case. */
-        fun normalizeForMatch(raw: String): String = raw
-            .lowercase()
-            .replace(Regex("\\((official\\b|lyric|audio|video|hd|hq|mv|visualizer|remaster)[^)]*\\)"), " ")
-            .replace(Regex("\\[(official\\b|lyric|audio|video|hd|hq|mv|visualizer|remaster)[^]]*]"), " ")
-            .replace(Regex("[^\\p{L}\\p{Nd} ]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
+    /**
+     * Resolves tracks against YouTube, [MATCH_CONCURRENCY] at a time. Results keep Spotify's order.
+     * [onResult] is called as each track finishes.
+     */
+    private suspend fun matchAll(
+        tracks: List<SpotifyPlaylistTrack>,
+        relaxed: Boolean,
+        onResult: (TrackResult) -> Unit
+    ): List<TrackResult> = coroutineScope {
+        val permits = Semaphore(MATCH_CONCURRENCY)
+        tracks.map { track ->
+            async(Dispatchers.IO) {
+                permits.withPermit {
+                    resolve(track, relaxed).also(onResult)
+                }
+            }
+        }.awaitAll()
     }
+
+    private suspend fun resolve(track: SpotifyPlaylistTrack, relaxed: Boolean): TrackResult {
+        val query = if (relaxed) SpotifyTrackMatcher.retryQuery(track) else SpotifyTrackMatcher.primaryQuery(track)
+        val candidates = youtubeMusicRepository.searchSongs(query).getOrElse { error ->
+            Timber.w(error, "YouTube search failed for a Spotify track")
+            return TrackResult.Missed(MissedTrack(track, MissReason.SEARCH_FAILED))
+        }
+        val match = candidates
+            .take(if (relaxed) RETRY_CANDIDATES else FIRST_CANDIDATES)
+            .firstOrNull { song ->
+                SpotifyTrackMatcher.accepts(track, song.title, "${song.artist} ${song.displayArtist}")
+            }
+        return if (match != null) {
+            TrackResult.Matched(track, match)
+        } else {
+            TrackResult.Missed(MissedTrack(track, MissReason.NOT_FOUND))
+        }
+    }
+
+    private fun mutate(transform: (PlaylistImportProgress) -> PlaylistImportProgress) {
+        _progress.update { current -> current?.let(transform) }
+    }
+
+    private fun <T> fail(error: PlaylistImportError, cause: Throwable): Result<T> {
+        mutate { it.copy(isDone = true, isRetrying = false, error = error, currentTrack = null) }
+        return Result.failure(cause)
+    }
+
+    private sealed interface TrackResult {
+        val trackTitle: String
+
+        data class Matched(val track: SpotifyPlaylistTrack, val song: Song) : TrackResult {
+            override val trackTitle: String get() = track.title
+        }
+
+        data class Missed(val missed: MissedTrack) : TrackResult {
+            override val trackTitle: String get() = missed.track.title
+        }
+    }
+
+    companion object {
+        /** A Spotify import searches YouTube per track; this keeps a very long list bounded. */
+        const val MAX_SPOTIFY_TRACKS = 100
+        private const val MATCH_CONCURRENCY = 3
+        private const val FIRST_CANDIDATES = 5
+        private const val RETRY_CANDIDATES = 10
+    }
+}
+
+private fun SpotifyFetchError.toImportError(): PlaylistImportError = when (this) {
+    SpotifyFetchError.INVALID_LINK -> PlaylistImportError.INVALID_LINK
+    SpotifyFetchError.REFUSED -> PlaylistImportError.SPOTIFY_REFUSED
+    SpotifyFetchError.NOT_FOUND -> PlaylistImportError.SPOTIFY_NOT_FOUND
+    SpotifyFetchError.UNAVAILABLE -> PlaylistImportError.SPOTIFY_UNAVAILABLE
+    SpotifyFetchError.EMPTY -> PlaylistImportError.SPOTIFY_EMPTY
 }

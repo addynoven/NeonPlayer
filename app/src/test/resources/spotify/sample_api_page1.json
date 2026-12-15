@@ -1,0 +1,32 @@
+{
+  "name": "Sample Road Trip",
+  "owner": { "display_name": "sample_owner" },
+  "images": [
+    { "url": "https://i.scdn.co/image/sample-playlist-cover", "height": 640, "width": 640 }
+  ],
+  "tracks": {
+    "next": "https://api.spotify.com/v1/playlists/0000000000000000000000/tracks?offset=3&limit=100",
+    "items": [
+      {
+        "track": {
+          "name": "First Song",
+          "artists": [{ "name": "Artist One" }, { "name": "Artist Two" }],
+          "album": {
+            "name": "Album A",
+            "images": [{ "url": "https://i.scdn.co/image/album-a", "height": 300, "width": 300 }]
+          },
+          "duration_ms": 201000
+        }
+      },
+      { "track": null },
+      {
+        "track": {
+          "name": "Second Song",
+          "artists": [{ "name": "Artist Three" }],
+          "album": { "name": "Album B", "images": [] },
+          "duration_ms": 187500
+        }
+      }
+    ]
+  }
+}

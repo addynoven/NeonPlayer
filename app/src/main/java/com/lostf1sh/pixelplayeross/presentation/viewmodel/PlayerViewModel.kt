@@ -4302,26 +4302,15 @@ class PlayerViewModel @Inject constructor(
         return musicRepository.searchSongs(query)
     }
 
-    /**
-     * Live YouTube search for the song picker's YouTube tab: songs a custom playlist can
-     * be built from. Returns an empty list (not an error) so a failed lookup reads as
-     * "no results" without breaking the picker.
-     */
-    suspend fun searchYouTubeSongs(query: String): List<Song> {
-        if (query.isBlank()) return emptyList()
-        return youtubeMusicRepository.searchSongs(query).getOrElse { emptyList() }
-    }
+    // NEON: YouTube results for the playlist song picker's YouTube mode (presentation/playlistimport).
+    suspend fun searchYouTubeSongs(query: String): List<Song> =
+        if (query.isBlank()) emptyList() else youtubeMusicRepository.searchSongs(query).getOrElse { emptyList() }
 
-    /**
-     * Persists YouTube songs into the library, so a playlist that references them keeps
-     * resolving after a restart. Idempotent: the same video id upserts in place.
-     */
+    // NEON: a picked YouTube song is saved first, so a playlist that stores its id keeps resolving.
     fun saveYouTubeSongsToLibrary(songs: List<Song>) {
         if (songs.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
-            youtubeMusicRepository.saveSongsToLibrary(songs).onFailure { error ->
-                Timber.e(error, "Could not save YouTube songs to the library")
-            }
+            youtubeMusicRepository.saveSongsToLibrary(songs).onFailure { Timber.e(it, "Could not save YouTube songs") }
         }
     }
 

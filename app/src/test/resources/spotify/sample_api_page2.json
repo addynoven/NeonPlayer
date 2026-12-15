@@ -1,0 +1,18 @@
+{
+  "tracks": {
+    "next": null,
+    "items": [
+      {
+        "track": {
+          "name": "Third: Song (Remastered 2011)",
+          "artists": [{ "name": "Artist Four" }],
+          "album": {
+            "name": "Album C",
+            "images": [{ "url": "https://i.scdn.co/image/album-c" }]
+          },
+          "duration_ms": 245000
+        }
+      }
+    ]
+  }
+}
