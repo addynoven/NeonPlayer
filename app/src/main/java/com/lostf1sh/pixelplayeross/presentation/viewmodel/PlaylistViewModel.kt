@@ -14,6 +14,8 @@ import com.lostf1sh.pixelplayeross.data.model.fromPlaylistSource
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylist
 import com.lostf1sh.pixelplayeross.data.model.toPlaylistSource
 import com.lostf1sh.pixelplayeross.data.playlist.M3uManager
+import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportRepository // NEON:
+import com.lostf1sh.pixelplayeross.presentation.playlistimport.PlaylistImportController // NEON:
 import com.lostf1sh.pixelplayeross.data.playlist.SmartPlaylistBuilder
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
@@ -73,8 +75,12 @@ class PlaylistViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val dailyMixManager: DailyMixManager,
     private val m3uManager: M3uManager,
+    private val playlistImportRepository: PlaylistImportRepository, // NEON:
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+
+    // NEON: playlist import from a YouTube or Spotify link. Logic lives in presentation/playlistimport.
+    val neonImport = PlaylistImportController(playlistImportRepository, viewModelScope)
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()

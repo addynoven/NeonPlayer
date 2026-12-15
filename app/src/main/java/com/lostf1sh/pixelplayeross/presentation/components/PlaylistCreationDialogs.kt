@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
+import com.lostf1sh.pixelplayeross.presentation.playlistimport.NeonPlaylistImportModeCards // NEON:
 import kotlin.math.max
 import kotlin.math.min
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -91,7 +92,9 @@ fun PlaylistCreationTypeDialog(
     visible: Boolean,
     onDismiss: () -> Unit,
     onManualSelected: () -> Unit,
-    onSmartMixSelected: () -> Unit
+    onSmartMixSelected: () -> Unit,
+    onYouTubeImportSelected: () -> Unit = {}, // NEON:
+    onSpotifyImportSelected: () -> Unit = {} // NEON:
 ) {
     if (!visible) return
 
@@ -174,6 +177,12 @@ fun PlaylistCreationTypeDialog(
                     enabled = true,
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+
+                // NEON: YouTube and Spotify playlist import entry cards
+                NeonPlaylistImportModeCards(
+                    onYouTubeSelected = onYouTubeImportSelected,
+                    onSpotifySelected = onSpotifyImportSelected
                 )
             }
         }

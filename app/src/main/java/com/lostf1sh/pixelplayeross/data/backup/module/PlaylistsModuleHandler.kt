@@ -10,6 +10,7 @@ import com.lostf1sh.pixelplayeross.data.model.SmartPlaylistRule
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.fromPlaylistSource
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylistSource
+import com.lostf1sh.pixelplayeross.data.playlist.ImportedPlaylistSources // NEON:
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
@@ -544,7 +545,7 @@ class PlaylistsModuleHandler @Inject constructor(
 
         /** Playlist sources that are backed up. Cloud-sourced playlists are excluded. */
         private fun isBackedUpPlaylistSource(source: String): Boolean =
-            source == "LOCAL" || isSmartPlaylistSource(source)
+            source == "LOCAL" || isSmartPlaylistSource(source) || ImportedPlaylistSources.isImported(source) // NEON: imported YouTube/Spotify playlists are local rows
 
         const val LEGACY_USER_PLAYLISTS_KEY = "user_playlists_json_v1"
         const val LEGACY_PLAYLIST_ORDER_MODES_KEY = "playlist_song_order_modes"

@@ -40,6 +40,11 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `.github/workflows/build-apk.yml` | Debug APK build on push and pull request. Needs no upstream secrets. |
 | `.github/workflows/upstream-sync.yml` | Weekly merge of upstream into a `sync/upstream` pull request. |
 | `test/data/youtube/` (3 files) and `test/presentation/youtube/` (2 files) | Unit tests for our YouTube code. |
+| `pp/data/spotify/` | Spotify playlist reader: link and id parsing, Web API and share-page parsing (pure, JVM-tested), and the network fetch with typed errors. Metadata only, no audio. |
+| `pp/data/playlist/PlaylistImportRepository.kt`, `pp/data/playlist/SpotifyTrackMatcher.kt` | Playlist import (YouTube or Spotify link to a library playlist) and the rules that accept a YouTube result for a Spotify track. New files in an upstream folder. |
+| `pp/presentation/playlistimport/` | Import dialog, its controller (runs, cancels, retries), the import mode cards, and the YouTube song picker. |
+| `app/src/main/res/values/strings_playlist_import.xml` | Strings for playlist import and the song picker's YouTube mode. |
+| `test/data/spotify/SpotifyPlaylistParserTest.kt`, `test/data/playlist/SpotifyTrackMatcherTest.kt`, `test/data/playlist/ImportedPlaylistSourcesTest.kt`, and `app/src/test/resources/spotify/` | Unit tests for the import, with three saved sample pages. The samples are hand-written from the documented shapes, not captured from Spotify. |
 | New test files in upstream test folders: `test/data/audio/Mp4MetadataWriterTest.kt`, `test/data/database/CloudSongEntitiesTest.kt`, `test/data/database/SongEntitySourceTypeTest.kt`, `test/data/offline/CloudOfflineRepositoryTrimTest.kt`, `test/data/offline/OfflineAutoSaveManagerTest.kt`, `test/data/worker/CloudDownloadRetryTest.kt`, `test/data/worker/ContentRangeTest.kt`, `test/presentation/screens/SongStreamLoadingTest.kt`, `test/presentation/viewmodel/PlaylistCoversMemoryTest.kt` | Tests for the code above. They sit in upstream folders, but the files are new, so they cannot conflict. |
 
 ## 2. Upstream files we edit
@@ -93,6 +98,12 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/components/subcomps/EnhancedSongListItem.kt` | 49 | Song row: loading indicator and source badge. |
 | `presentation/components/UnifiedPlayerSheetLayers.kt` | 1 | Passes `isBuffering` into the player sheet, for the loading indicator. |
 | `presentation/components/UnifiedPlayerSheetShared.kt` | 5 | Hook for the loading indicator in the player sheet. |
+| `data/backup/module/PlaylistsModuleHandler.kt` | 3 | Backs up imported YouTube and Spotify playlists: one hook line in the backup filter, one import. |
+| `presentation/components/PlaylistCreationDialogs.kt` | 11 | Adds the YouTube and Spotify entry cards to the playlist chooser: two parameters and one hook call. |
+| `presentation/components/SongPickerBottomSheet.kt` | 24 | YouTube mode in the song picker: a chip, a branch that shows YouTube results, and the favorites chip hidden in that mode. |
+| `presentation/screens/LibraryScreen.kt` | 17 | Opens the import dialog from the chooser. |
+| `presentation/viewmodel/PlayerViewModel.kt` | 12 | Two functions: YouTube search for the song picker, and saving a picked YouTube song to the library. |
+| `presentation/viewmodel/PlaylistViewModel.kt` | 6 | Injects the import repository and creates the import controller. |
 
 ### Tests (upstream files we edit)
 
@@ -125,13 +136,11 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `.github/workflows/alpha-release.yml`, `claude.yml`, `gitlab-mirror.yml`, `nightly-apk.yml`, `pr-build.yml` | deleted | Upstream workflows that need upstream secrets (Play, GitLab mirror, release keystore). A merge that re-adds them must delete them again. |
 | `app/src/main/res/mipmap-*/ic_launcher*.webp` | deleted | Replaced by the NeonPlayer `.png` launcher icons in section 1. |
 
-## 3. Not on this branch yet: playlist import
+## 3. Playlist import
 
-Per `TODO.md`, the Spotify playlist import was uncommitted on the main checkout when this file
-was written, so it does not appear in the diff above. When it is committed, add it here:
-
-- Ours: `pp/data/spotify/SpotifyPlaylistRepository.kt` and the import repository (`PlaylistImportRepository.kt`), which would live in a new `pp/data/playlist/` folder.
-- Upstream files it touches (per `TODO.md`, to be moved out into our own files): `LibraryScreen.kt`, `PlayerViewModel.kt`, `PlaylistViewModel.kt`, `PlaylistCreationDialogs.kt`, `SongPickerBottomSheet.kt`.
+The Spotify and YouTube playlist import is in section 1 (our files) and the table rows above
+(our upstream edits). Its upstream edits are hook lines only, marked `// NEON:`, and the logic lives
+in our own files. The import needs no Room change.
 
 ## 4. Hook markers
 

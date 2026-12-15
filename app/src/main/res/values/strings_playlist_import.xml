@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Playlist import from YouTube and Spotify links (NeonPlayer) -->
+    <string name="playlist_import_mode_youtube">Import YouTube playlist</string>
+    <string name="playlist_import_mode_youtube_subtitle">Paste a playlist link; tracks stream from YouTube.</string>
+    <string name="playlist_import_mode_spotify">Import Spotify playlist</string>
+    <string name="playlist_import_mode_spotify_subtitle">Paste a playlist link; each song is matched to YouTube.</string>
+
+    <string name="playlist_import_title">Import playlist</string>
+    <string name="playlist_import_subtitle">Paste a YouTube or Spotify playlist link.</string>
+    <string name="playlist_import_link_label">Playlist link</string>
+    <string name="playlist_import_link_placeholder_youtube">youtube.com/playlist?list=…</string>
+    <string name="playlist_import_link_placeholder_spotify">open.spotify.com/playlist/…</string>
+    <string name="playlist_import_action">Import</string>
+    <string name="playlist_import_cancel">Cancel</string>
+    <string name="playlist_import_running">Importing “%1$s”…</string>
+    <string name="playlist_import_preparing">Preparing import…</string>
+    <string name="playlist_import_counts">%1$d of %2$d checked · %3$d matched</string>
+    <string name="playlist_import_cancel_running">Cancel import</string>
+    <string name="playlist_import_background">Keep in background</string>
+    <string name="playlist_import_retrying">Retrying %1$d tracks that were not found…</string>
+
+    <string name="playlist_import_success">Playlist imported</string>
+    <string name="playlist_import_success_detail">“%1$s” is now in your library.</string>
+    <string name="playlist_import_success_counts">%1$d of %2$d tracks matched on YouTube.</string>
+    <string name="playlist_import_skipped">Only the first %1$d tracks were imported; %2$d were skipped.</string>
+    <string name="playlist_import_not_found_title">Not found on YouTube (%1$d)</string>
+    <string name="playlist_import_not_found_more">…and %1$d more</string>
+    <string name="playlist_import_retry_misses">Retry the tracks not found</string>
+    <string name="playlist_import_done">Done</string>
+
+    <string name="playlist_import_failed">Import failed</string>
+    <string name="playlist_import_back">Edit link</string>
+    <string name="playlist_import_error_invalid_link">That is not a Spotify or YouTube playlist link.</string>
+    <string name="playlist_import_error_spotify_refused">Spotify refused to share this playlist from this network right now. Try again later, or import the YouTube version of the playlist instead.</string>
+    <string name="playlist_import_error_spotify_not_found">That Spotify playlist was not found, or it is private.</string>
+    <string name="playlist_import_error_spotify_unavailable">Could not reach Spotify. Check the connection and try again.</string>
+    <string name="playlist_import_error_spotify_empty">That Spotify playlist has no tracks.</string>
+    <string name="playlist_import_error_youtube_failed">Could not load that YouTube playlist.</string>
+    <string name="playlist_import_error_no_matches">None of the tracks could be matched on YouTube.</string>
+    <string name="playlist_import_error_save_failed">Could not save the tracks to the library.</string>
+    <string name="playlist_import_error_cancelled">Import cancelled. Nothing was saved.</string>
+    <string name="playlist_import_error_unknown">Something went wrong. Try again.</string>
+
+    <!-- Song picker: YouTube search mode -->
+    <string name="song_picker_youtube_chip">YouTube</string>
+    <string name="song_picker_youtube_empty_title">Search YouTube to add songs</string>
+    <string name="song_picker_youtube_empty_subtitle">Results come straight from YouTube and stream when played.</string>
+</resources>

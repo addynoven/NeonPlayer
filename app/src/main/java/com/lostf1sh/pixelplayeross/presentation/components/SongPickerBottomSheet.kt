@@ -92,6 +92,8 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.ui.theme.LocalShowScrollbar
 import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
+import com.lostf1sh.pixelplayeross.presentation.playlistimport.NeonYouTubeModeChip // NEON:
+import com.lostf1sh.pixelplayeross.presentation.playlistimport.NeonYouTubeSongList // NEON:
 import kotlinx.coroutines.flow.map
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
@@ -293,6 +295,7 @@ fun SongPickerSelectionPane(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
+    var neonYouTubeMode by remember { mutableStateOf(false) } // NEON: search YouTube instead of the library
     val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
     
     val pagedSongs = playerViewModel.playlistPickerSongs.collectAsLazyPagingItems()
@@ -349,6 +352,7 @@ fun SongPickerSelectionPane(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (!neonYouTubeMode) { // NEON: favorites filter only applies to the library
             FilterChip(
                 selected = favoritesOnly,
                 onClick = { favoritesOnly = !favoritesOnly },
@@ -387,9 +391,27 @@ fun SongPickerSelectionPane(
                     )
                 }
             )
+            } // NEON
+
+            NeonYouTubeModeChip( // NEON: switches the list between library and YouTube search
+                selected = neonYouTubeMode,
+                onToggle = {
+                    neonYouTubeMode = !neonYouTubeMode
+                    if (neonYouTubeMode) favoritesOnly = false
+                }
+            )
         }
 
-        when {
+        if (neonYouTubeMode) { // NEON: YouTube search replaces the library list
+            NeonYouTubeSongList(
+                query = searchQuery,
+                selectedSongIds = selectedSongIds,
+                search = { playerViewModel.searchYouTubeSongs(it) },
+                onPicked = { playerViewModel.saveYouTubeSongsToLibrary(listOf(it)) },
+                contentPadding = contentPadding,
+                modifier = Modifier.weight(1f)
+            )
+        } else when {
             searchQuery.isNotBlank() -> {
                 val displayed = remember(searchResults, favoritesOnly, favoriteIds) {
                     val results = searchResults ?: emptyList()

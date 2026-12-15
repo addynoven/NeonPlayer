@@ -4302,6 +4302,18 @@ class PlayerViewModel @Inject constructor(
         return musicRepository.searchSongs(query)
     }
 
+    // NEON: YouTube results for the playlist song picker's YouTube mode (presentation/playlistimport).
+    suspend fun searchYouTubeSongs(query: String): List<Song> =
+        if (query.isBlank()) emptyList() else youtubeMusicRepository.searchSongs(query).getOrElse { emptyList() }
+
+    // NEON: a picked YouTube song is saved first, so a playlist that stores its id keeps resolving.
+    fun saveYouTubeSongsToLibrary(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            youtubeMusicRepository.saveSongsToLibrary(songs).onFailure { Timber.e(it, "Could not save YouTube songs") }
+        }
+    }
+
     suspend fun getSongs(songIds: List<String>) : List<Song>{
         return musicRepository.getSongsByIds(songIds).first()
     }
