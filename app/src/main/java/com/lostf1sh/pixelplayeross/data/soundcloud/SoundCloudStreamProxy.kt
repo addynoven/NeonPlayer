@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.soundcloud
 
 import android.net.Uri
+import com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudUserAgent.withSoundCloudUserAgent
 import com.lostf1sh.pixelplayeross.data.stream.CloudStreamProxy
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -22,7 +23,7 @@ import javax.inject.Singleton
 class SoundCloudStreamProxy @Inject constructor(
     private val repository: SoundCloudRepository,
     okHttpClient: OkHttpClient
-) : CloudStreamProxy<String>(okHttpClient) {
+) : CloudStreamProxy<String>(okHttpClient.withSoundCloudUserAgent()) {
 
     override val allowedHostSuffixes = setOf("sndcdn.com", "soundcloud.com", "soundcloud.cloud")
     override val cacheExpirationMs = 30L * 60 * 1000 // signed URLs live for a while; 30 min is safe

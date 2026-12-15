@@ -30,6 +30,7 @@ class YouTubeDownloaderImpl @Inject constructor(
         .readTimeout(EXTRACTOR_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(EXTRACTOR_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .callTimeout(EXTRACTOR_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .addNetworkInterceptor(com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudUserAgent.interceptor) // NEON: desktop UA for SoundCloud hosts only
         .build()
 
     private companion object {

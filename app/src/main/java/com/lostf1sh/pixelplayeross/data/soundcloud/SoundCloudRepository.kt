@@ -4,6 +4,7 @@ import com.lostf1sh.pixelplayeross.data.youtube.YouTubeDownloaderImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.NewPipe
+import com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudUserAgent.withSoundCloudUserAgent
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
@@ -33,7 +34,7 @@ class SoundCloudRepository internal constructor(
     @Inject
     constructor(downloader: YouTubeDownloaderImpl, okHttpClient: OkHttpClient) : this(
         source = NewPipeSoundCloudSource(),
-        expandShortLink = { url -> expandWith(okHttpClient, url) }
+        expandShortLink = { url -> expandWith(okHttpClient.withSoundCloudUserAgent(), url) }
     ) {
         try {
             NewPipe.init(downloader)
