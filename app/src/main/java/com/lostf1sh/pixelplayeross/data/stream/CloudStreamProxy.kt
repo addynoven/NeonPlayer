@@ -698,14 +698,16 @@ abstract class CloudStreamProxy<K : Any>(
         }
     }
 
-    private fun extractUrlParam(url: String, key: String): String? {
+    // NEON: internal so unit tests can cover the pure helper.
+    internal fun extractUrlParam(url: String, key: String): String? {
         val match = Regex("[?&]$key=([^&]+)").find(url) ?: return null
         return runCatching {
             java.net.URLDecoder.decode(match.groupValues[1], "UTF-8")
         }.getOrDefault(match.groupValues[1])
     }
 
-    private fun parsePlayerRange(playerRange: String?, total: Long): Pair<Long, Long> {
+    // NEON: internal so unit tests can cover the pure helper.
+    internal fun parsePlayerRange(playerRange: String?, total: Long): Pair<Long, Long> {
         if (playerRange.isNullOrBlank()) return 0L to (total - 1)
         val match = Regex("bytes=(\\d+)-(\\d*)").find(playerRange) ?: return 0L to (total - 1)
         val start = match.groupValues[1].toLongOrNull()?.coerceIn(0L, total - 1) ?: 0L
