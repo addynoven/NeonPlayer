@@ -57,7 +57,8 @@ class SoundCloudRepositoryTest {
         val repo = SoundCloudRepository(source, SoundCloudUnavailableTracker())
         assertThat(repo.resolveStream("a/b").exceptionOrNull()).isInstanceOf(SoundCloudError.GoPlusOnly::class.java)
         source.failure = GeographicRestrictionException("x")
-        assertThat(repo.resolveStream("a/b").exceptionOrNull()).isInstanceOf(SoundCloudError.GeoBlocked::class.java)
+        // A different track: "a/b" is now remembered as Go+ and would answer from memory.
+        assertThat(repo.resolveStream("a/c").exceptionOrNull()).isInstanceOf(SoundCloudError.GeoBlocked::class.java)
         source.failure = IOException("offline")
         assertThat(repo.searchTracks("q").exceptionOrNull()).isInstanceOf(SoundCloudError.Network::class.java)
     }

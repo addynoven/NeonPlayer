@@ -27,7 +27,8 @@ class SoundCloudRepository internal constructor(
     private val source: SoundCloudSource,
     private val unavailable: SoundCloudUnavailableTracker = SoundCloudUnavailableTracker.shared,
     /** Follows an `on.soundcloud.com` share link to the real URL; null when it cannot. */
-    private val expandShortLink: (String) -> String? = { null }
+    private val expandShortLink: (String) -> String? = { null },
+    private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
     constructor(downloader: YouTubeDownloaderImpl, okHttpClient: OkHttpClient) : this(
@@ -84,7 +85,7 @@ class SoundCloudRepository internal constructor(
         SoundCloudUnavailableReason.NO_STREAM -> SoundCloudError.NoStream()
     }
 
-    private suspend fun <T> call(block: () -> T): Result<T> = withContext(Dispatchers.IO) {
+    private suspend fun <T> call(block: () -> T): Result<T> = withContext(dispatcher) {
         try {
             Result.success(block())
         } catch (e: CancellationException) {

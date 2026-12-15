@@ -8,5 +8,7 @@ internal fun emptySoundCloudRepository(): SoundCloudRepository = SoundCloudRepos
             SoundCloudPlaylist(url, "", "", null, emptyList())
         override fun audioStreams(trackUrl: String): List<SoundCloudAudioStream> = emptyList()
     },
-    unavailable = SoundCloudUnavailableTracker()
+    unavailable = SoundCloudUnavailableTracker(),
+    // Not Dispatchers.IO: a real thread is invisible to the test clock, so awaiting it would hang virtual time.
+    dispatcher = kotlinx.coroutines.Dispatchers.Unconfined
 )
