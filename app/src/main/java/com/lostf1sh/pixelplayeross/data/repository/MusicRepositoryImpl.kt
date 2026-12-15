@@ -797,6 +797,7 @@ class MusicRepositoryImpl @Inject constructor(
         if (!CloudOfflineRepository.isCloudSong(song)) return@withContext
         val numericId = song.id.toLongOrNull() ?: return@withContext
         if (musicDao.songExists(numericId)) return@withContext
+        if (musicDao.getSongByPath(song.contentUriString) != null) return@withContext // NEON: same video already stored under another id
         val rows = song.toCloudSongRows() ?: return@withContext
         // Parent rows are only created when missing: an artist or album shared by several cloud
         // tracks must keep the artwork and counters it already has.

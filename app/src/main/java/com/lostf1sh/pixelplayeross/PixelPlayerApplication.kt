@@ -86,6 +86,9 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     @Inject
     lateinit var youTubeStreamProxy: dagger.Lazy<com.lostf1sh.pixelplayeross.data.youtube.YouTubeStreamProxy>
 
+    @Inject
+    lateinit var youTubeDuplicateCleanup: dagger.Lazy<com.lostf1sh.pixelplayeross.data.youtube.YouTubeDuplicateCleanup> // NEON
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
@@ -147,6 +150,8 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         // Bringing the local relay up takes a few hundred milliseconds. Starting it with the
         // app means the first YouTube tap pays only for resolution, not for the server boot.
         startupScope.launch { youTubeStreamProxy.get().startIfNeeded() }
+
+        startupScope.launch { youTubeDuplicateCleanup.get().run() } // NEON: merge pre-#34 duplicate YouTube rows
 
         syncManager.get().start()
 
