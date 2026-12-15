@@ -26,7 +26,9 @@ object JunkSoundFilter {
         "*/android/media/com.whatsapp*",
         "*/whatsapp*/media/*voice notes*",
         "*/whatsapp*/media/*audio*/*ptt*",
-        "*/aud-????????-wa*",
+        // The AUD-...-WA... name only counts inside a WhatsApp folder, so a real song that
+        // happens to be named like it in Music/ or Download/ is kept.
+        "*/whatsapp*/*aud-????????-wa*",
         "*/ptt-*",
         // Telegram audio and voice folders.
         "*/telegram/telegram audio/*",
