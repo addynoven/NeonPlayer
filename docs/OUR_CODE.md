@@ -119,7 +119,7 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `data/listenbrainz/ScrobbleManager.kt` | 2 | NEON: incognito gate in `onSessionFinalized` and `onPlayingNow`. |
 | `data/repository/MusicRepositoryImpl.kt` | 1 | NEON: incognito gate in `addSearchHistoryItem`. |
 | `presentation/viewmodel/ListeningStatsTracker.kt` | 1 | NEON: incognito gate on the history and stats write (condition of the `listened >= MIN_SESSION_LISTEN_MS` block). |
-| `MainActivity.kt` | 2 | NEON: draws `NeonIncognitoBadge()` over the app content. |
+| `MainActivity.kt` | 3 | NEON: draws `NeonIncognitoBadge()` over the app content. |
 
 ### Tests (upstream files we edit)
 

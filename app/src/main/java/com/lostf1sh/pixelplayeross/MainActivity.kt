@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import com.lostf1sh.pixelplayeross.presentation.neon.NeonIncognitoBadge // NEON
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -689,7 +690,7 @@ class MainActivity : ComponentActivity() {
                 LoadingOverlay(syncProgress)
             }
 
-            com.lostf1sh.pixelplayeross.presentation.neon.NeonIncognitoBadge() // NEON: incognito indicator
+            NeonIncognitoBadge() // NEON: incognito indicator
         }
     }
 
