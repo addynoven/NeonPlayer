@@ -141,6 +141,7 @@ object AppModule {
                 MIGRATION_4_5,
                 MIGRATION_5_6,
                 MIGRATION_6_7,
+                com.lostf1sh.pixelplayeross.data.resume.MIGRATION_7_8, // NEON: song_resume table
             )
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
 

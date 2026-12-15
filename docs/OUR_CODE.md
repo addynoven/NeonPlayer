@@ -49,6 +49,8 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/data/neon/NeonSettings.kt` | Our own settings file (SharedPreferences `neon_settings`): junk filter, resume, incognito. Also holds `IncognitoGate`. Loaded by one hook in `PixelPlayerApplication`. |
 | `pp/data/junk/JunkSoundFilter.kt`, `test/data/junk/JunkSoundFilterTest.kt` | Built-in ban list (voice notes, system sounds) and the SQL clause appended to the local audio selection. `.nomedia` folders are already skipped by MediaStore. |
 | `pp/presentation/neon/NeonSettingsItems.kt`, `app/src/main/res/values/strings_neon_settings.xml` | Our switches in Settings (junk filter in Library, resume and incognito in Playback). |
+| `pp/data/resume/` (`SongResume.kt`, `ResumePolicy.kt`, `ResumeTracker.kt`), `test/data/resume/ResumePolicyTest.kt` | Per-song resume: Room table `song_resume` with its DAO and migration 7 to 8, the decision rule and its constants, and the tracker that saves every 5 s and seeks back on song start. |
+| `pp/di/NeonModule.kt` | Hilt binding for `SongResumeDao`, so `AppModule.kt` only gets the migration line. |
 
 ## 2. Upstream files we edit
 
@@ -110,6 +112,9 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `utils/MediaStoreSelectionUtils.kt` | 6 | NEON hook: the return of `buildLocalAudioSelection` goes through `JunkSoundFilter.apply`. Covers the sync scan, deletion detection and folder counts. |
 | `PixelPlayerApplication.kt` | 3 | NEON hook: `NeonSettings.init(this)` in `onCreate`. |
 | `presentation/screens/SettingsCategoryScreen.kt` | 2 | NEON hooks: our junk-filter switch (Library > Filtering) and our playback switches. |
+| `data/database/PixelPlayerDatabase.kt` | 4 | NEON: registers `SongResumeEntity` and `songResumeDao()`, and bumps the Room version 7 to 8. **Hot** (Room). |
+| `di/AppModule.kt` | 1 | NEON: adds `MIGRATION_7_8` (defined in `data/resume/SongResume.kt`) to the migration list. |
+| `data/service/MusicService.kt` | 4 | NEON: injects `ResumeTracker` and calls it from `onIsPlayingChanged` and `onMediaItemTransition`. |
 
 ### Tests (upstream files we edit)
 
