@@ -1,8 +1,25 @@
 # Changelog
 
-All notable changes to PixelPlayerOSS will be documented in this file.
+All notable changes to NeonPlayer, a GPLv3 fork of PixelPlayerOSS, will be documented in this file.
+The NeonPlayer entries under [Unreleased] are ours. Entries from PixelPlayerOSS keep their original wording below them.
 
 ## [Unreleased]
+
+### NeonPlayer: added
+- YouTube Music: search, playlists and playback, with YouTube songs and playlists in the library search results.
+- YouTube downloads for offline listening: save one track, or a whole playlist in one tap. Downloads are tagged with song metadata and listed in the downloads screen.
+- Offline playlists: an opened YouTube playlist stays readable offline.
+- Keep offline: the songs you listen to or favourite are kept offline automatically, and the auto-saved ones are trimmed when space runs short.
+- Library History tab: playback history, newest first. Streamed songs are saved as real library rows, so they show up in Library.
+- Source badge: a small badge on each song shows where it came from (local, YouTube, Navidrome or Jellyfin).
+- Playlist rows show a cover built from their tracks.
+- Playlist import from Spotify links is in progress and not released yet.
+
+### NeonPlayer: changed
+- Connectivity: the device counts as online without a validated network connection, so captive-portal and VPN users are no longer stranded offline.
+- Lyrics: embedded tag reads are skipped for proxied sources instead of failing on an unreadable URI.
+- Branding: NeonPlayer name, launcher icons, About screen and attribution.
+- Local database moves to version 7.
 
 ### Fixed
 - Navidrome/Subsonic (including Gonic) and Jellyfin covers no longer hold up other artwork while a slow server answers. A cover download kept one of the threads that decode every image in the app until the server replied, even after its list item had scrolled away, so a burst of slow covers left the rest of the library on placeholders. Downloads now run off those threads and stop as soon as their cover leaves the screen, and a cover shown in several places at once is downloaded once instead of once per place ([#118](https://github.com/PixelPlayerHQ/PixelPlayerOSS/issues/118)).
