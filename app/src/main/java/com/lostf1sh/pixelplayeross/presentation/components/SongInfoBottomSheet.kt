@@ -573,6 +573,8 @@ fun SongInfoBottomSheet(
                                             }
                                         }
 
+                                        item { com.lostf1sh.pixelplayeross.presentation.neon.NeonStartRadioButton(song, onDismiss) } // NEON: Start radio (YouTube songs)
+
                                         item {
                                             Row(
                                                 modifier = Modifier

@@ -271,6 +271,9 @@ class YouTubeMusicRepository @Inject constructor(
         }
     }
 
+    /** NEON: radio and autoplay requests (InnerTube /next), in their own class. */
+    val radioClient by lazy { YouTubeRadioClient(okHttpClient) }
+
     /** The video id behind a YouTube [song], or null for anything else. */
     fun videoIdOf(song: Song): String? =
         song.contentUriString

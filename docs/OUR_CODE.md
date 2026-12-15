@@ -53,6 +53,8 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/di/NeonModule.kt` | Hilt binding for `SongResumeDao`, so `AppModule.kt` only gets the migration line. |
 | `pp/presentation/neon/IncognitoBadge.kt`, `test/data/neon/IncognitoGateTest.kt` | The small "Incognito" pill shown while the mode is on (tap to turn off), and the gate test. |
 | `pp/data/shelves/LocalHomeShelves.kt`, `pp/presentation/neon/shelves/` (`NeonLocalShelvesViewModel.kt`, `NeonLocalHomeShelves.kt`), `app/src/main/res/values/strings_neon_shelves.xml`, `test/data/shelves/LocalHomeShelvesTest.kt`, `docs/NOTICE-metrolist.md` | Local Home shelves (Keep listening, Quick picks, Forgotten favorites) ported from Metrolist over our play history and engagement stats. Licence entries in `docs/NOTICE-metrolist.md`. |
+||||||| ee8c73816
+| `pp/data/youtube/YouTubeRadio*.kt` (Parser, Models, Client, Controller, Songs, Settings), `pp/presentation/neon/NeonRadio.kt`, `pp/presentation/neon/NeonRadioUi.kt`, `app/src/main/res/values/strings_neon_radio.xml`, `docs/NOTICE-metrolist.md`, `test/data/youtube/YouTubeRadio*Test.kt`, `app/src/test/resources/youtube/next_radio_*.json` | YouTube radio ("Start radio" in the song menu) and the autoplay refill, ported from Metrolist (see the notice). The JSON files are real `/next` answers, trimmed. |
 
 ## 2. Upstream files we edit
 
@@ -122,6 +124,11 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/viewmodel/ListeningStatsTracker.kt` | 1 | NEON: incognito gate on the history and stats write (condition of the `listened >= MIN_SESSION_LISTEN_MS` block). |
 | `MainActivity.kt` | 3 | NEON: draws `NeonIncognitoBadge()` over the app content. |
 | `presentation/screens/HomeScreen.kt` | 4 | NEON: one `item` at the end of the Home list that shows `NeonLocalHomeShelves`. |
+||||||| ee8c73816
+| `data/youtube/YouTubeMusicRepository.kt` | 3 | NEON: `radioClient` (one lazy property that builds the `/next` client). |
+| `presentation/viewmodel/PlayerViewModel.kt` | 3 | NEON: radio hooks, `NeonRadio.attach` in `init` and `NeonRadio.onTrackChanged()` in `onMediaItemTransition`. |
+| `presentation/components/SongInfoBottomSheet.kt` | 1 | NEON: one `item` with the "Start radio" button (YouTube songs only). |
+| `presentation/neon/NeonSettingsItems.kt` | 1 | NEON: the autoplay switch, in the playback settings. |
 
 ### Tests (upstream files we edit)
 
