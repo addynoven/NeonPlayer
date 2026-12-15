@@ -73,5 +73,6 @@ fun NeonPlaybackSettings() {
             onCheckedChange = vm::setIncognito,
             leadingIcon = { Icon(Icons.Outlined.VisibilityOff, null, tint = MaterialTheme.colorScheme.secondary) }
         )
+        NeonRadioAutoplaySetting() // NEON: YouTube autoplay switch
     }
 }

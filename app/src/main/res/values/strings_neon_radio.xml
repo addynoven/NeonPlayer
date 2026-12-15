@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neon_radio_start">Start radio</string>
+    <string name="neon_autoplay_title">Autoplay similar songs</string>
+    <string name="neon_autoplay_subtitle">When a YouTube queue is nearly over, add similar songs so music keeps playing</string>
+</resources>

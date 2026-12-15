@@ -1017,6 +1017,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     init {
+        // NEON: YouTube radio and autoplay (presentation/neon/NeonRadio.kt)
+        com.lostf1sh.pixelplayeross.presentation.neon.NeonRadio.attach(this, youtubeMusicRepository, context)
         viewModelScope.launch {
             refreshCachedYouTubePlaylists()
             youTubePlaylistCache.changes.collect { refreshCachedYouTubePlaylists() }
@@ -2890,6 +2892,7 @@ class PlayerViewModel @Inject constructor(
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 playbackStateHolder.onPlaybackOccurrenceTransition(mediaItem?.mediaId)
+                com.lostf1sh.pixelplayeross.presentation.neon.NeonRadio.onTrackChanged() // NEON: autoplay refill
                 // An automatic move to the first entry means a repeat-all queue started over.
                 if (
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
