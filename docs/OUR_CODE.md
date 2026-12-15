@@ -37,7 +37,7 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `app/src/main/res/mipmap-*/ic_launcher*.png` | NeonPlayer launcher icons. They replace the upstream `.webp` files, which are deleted (see section 2). |
 | `docs/UPSTREAM_SYNC.md`, `docs/OUR_CODE.md`, `docs/CONTRIBUTING-additive.md` | Our sync procedure, this inventory, and the additive-only rules. |
 | `scripts/sync-upstream.sh` | Local script that fetches upstream, prints incoming commits and hot files, and merges onto a dated branch. |
-| `.github/workflows/build-apk.yml` | Debug APK build on push and pull request. Needs no upstream secrets. |
+| `.github/workflows/build-apk.yml` | Debug APK build, manual runs only (per-push CI frozen 2026-12-15). Needs no upstream secrets. |
 | `.github/workflows/upstream-sync.yml` | Weekly merge of upstream into a `sync/upstream` pull request. |
 | `test/data/youtube/` (3 files) and `test/presentation/youtube/` (2 files) | Unit tests for our YouTube code. |
 | `pp/data/spotify/` | Spotify playlist reader: link and id parsing, Web API and share-page parsing (pure, JVM-tested), and the network fetch with typed errors. Metadata only, no audio. |
