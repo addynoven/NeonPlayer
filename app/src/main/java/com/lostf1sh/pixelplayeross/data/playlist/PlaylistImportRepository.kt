@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +69,8 @@ data class PlaylistImportProgress(
     val checkedTracks: Int = 0,
     val matchedTracks: Int = 0,
     val misses: List<MissedTrack> = emptyList(),
+    /** Matches accepted only through a loose rule (LOW confidence): worth double-checking. */
+    val doubtful: List<SpotifyPlaylistTrack> = emptyList(),
     /** Spotify tracks past [PlaylistImportRepository.MAX_SPOTIFY_TRACKS] that were not searched. */
     val skippedBeyondLimit: Int = 0,
     /** Spotify's embed page caps playlists at 100 tracks, so this one may be incomplete. */
@@ -96,8 +97,12 @@ data class PlaylistImportProgress(
 class PlaylistImportRepository @Inject constructor(
     private val spotifyRepository: SpotifyPlaylistRepository,
     private val youtubeMusicRepository: YouTubeMusicRepository,
+    youtubeSearchSource: YouTubeTrackSearchSource,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository
 ) {
+    /** YouTube first; a SoundCloud source could be appended here as a fallback. */
+    private val resolver = TrackResolver(listOf(youtubeSearchSource))
+
     private val _progress = MutableStateFlow<PlaylistImportProgress?>(null)
     val progress: StateFlow<PlaylistImportProgress?> = _progress.asStateFlow()
 
@@ -156,6 +161,7 @@ class PlaylistImportRepository @Inject constructor(
                     is TrackResult.Matched -> progress.copy(
                         checkedTracks = progress.checkedTracks + 1,
                         matchedTracks = progress.matchedTracks + 1,
+                        doubtful = if (result.confidence == MatchConfidence.LOW) progress.doubtful + result.track else progress.doubtful,
                         currentTrack = result.track.title
                     )
                     is TrackResult.Missed -> progress.copy(
@@ -228,6 +234,7 @@ class PlaylistImportRepository @Inject constructor(
                 checkedTracks = it.totalTracks,
                 matchedTracks = it.matchedTracks + retried.size,
                 misses = stillMissing,
+                doubtful = it.doubtful + retried.filter { m -> m.confidence == MatchConfidence.LOW }.map { m -> m.track },
                 currentTrack = null
             )
         }
@@ -275,53 +282,15 @@ class PlaylistImportRepository @Inject constructor(
     }
 
     private suspend fun resolve(track: SpotifyPlaylistTrack, relaxed: Boolean): TrackResult {
-        val queries = if (relaxed) {
-            listOf(SpotifyTrackMatcher.retryQuery(track), SpotifyTrackMatcher.dashedQuery(track))
+        val resolution = resolver.resolve(track, relaxed)
+        val match = resolution.match
+        return if (match != null) {
+            TrackResult.Matched(track, match.candidate.song, match.score.confidence ?: MatchConfidence.MEDIUM)
         } else {
-            listOf(SpotifyTrackMatcher.primaryQuery(track), SpotifyTrackMatcher.swappedQuery(track))
-        }.distinct()
-        val limit = if (relaxed) RETRY_CANDIDATES else FIRST_CANDIDATES
-        var failedSearches = 0
-        for (query in queries) {
-            val candidates = searchWithRetry(query)
-            if (candidates == null) {
-                failedSearches++
-                continue
-            }
-            // Score every candidate; the best one at or above the threshold wins (ties keep search order).
-            var best: Pair<Song, SpotifyTrackMatcher.MatchScore>? = null
-            for (song in candidates.take(limit)) {
-                val score = SpotifyTrackMatcher.score(
-                    track, song.title, "${song.artist} ${song.displayArtist}", song.duration
-                )
-                Timber.d(
-                    "Spotify match '%s' | %s | q='%s' candidate '%s' / '%s': %s %s",
-                    track.title, track.artists.joinToString(), query, song.title, song.artist,
-                    if (score.accepted) "OK" else "no", score.breakdown
-                )
-                if (score.accepted && (best == null || score.total > best.second.total)) best = song to score
-            }
-            Timber.d(
-                "Spotify match '%s': q='%s' %d results, %s", track.title, query, candidates.size,
-                best?.let { "best '${it.first.title}' (${it.second.total})" } ?: "none accepted"
+            TrackResult.Missed(
+                MissedTrack(track, if (resolution.searchFailed) MissReason.SEARCH_FAILED else MissReason.NOT_FOUND)
             )
-            best?.let { return TrackResult.Matched(track, it.first) }
         }
-        // Only blame the search when every query failed; otherwise YouTube answered and had nothing.
-        return TrackResult.Missed(
-            MissedTrack(track, if (failedSearches == queries.size) MissReason.SEARCH_FAILED else MissReason.NOT_FOUND)
-        )
-    }
-
-    /** One search, retried once after a short pause. Null when both attempts failed. */
-    private suspend fun searchWithRetry(query: String): List<Song>? {
-        repeat(2) { attempt ->
-            val result = youtubeMusicRepository.searchSongs(query)
-            result.getOrNull()?.let { return it }
-            Timber.w(result.exceptionOrNull(), "YouTube search failed (attempt %d) for '%s'", attempt + 1, query)
-            if (attempt == 0) delay(SEARCH_RETRY_DELAY_MS)
-        }
-        return null
     }
 
     private fun mutate(transform: (PlaylistImportProgress) -> PlaylistImportProgress) {
@@ -336,7 +305,7 @@ class PlaylistImportRepository @Inject constructor(
     private sealed interface TrackResult {
         val trackTitle: String
 
-        data class Matched(val track: SpotifyPlaylistTrack, val song: Song) : TrackResult {
+        data class Matched(val track: SpotifyPlaylistTrack, val song: Song, val confidence: MatchConfidence) : TrackResult {
             override val trackTitle: String get() = track.title
         }
 
@@ -349,9 +318,6 @@ class PlaylistImportRepository @Inject constructor(
         /** A Spotify import searches YouTube per track; this keeps a very long list bounded. */
         const val MAX_SPOTIFY_TRACKS = 100
         private const val MATCH_CONCURRENCY = 3
-        private const val SEARCH_RETRY_DELAY_MS = 700L
-        private const val FIRST_CANDIDATES = 5
-        private const val RETRY_CANDIDATES = 10
     }
 }
 

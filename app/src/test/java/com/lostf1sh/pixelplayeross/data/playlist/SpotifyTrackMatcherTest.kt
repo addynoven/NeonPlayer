@@ -275,6 +275,76 @@ class SpotifyTrackMatcherTest {
         assertTrue(topic.total > lyrics.total)
     }
 
+    // --- Hard duration cut-off, smooth curve, artist gate, confidence ---
+
+    @Test
+    fun `more than 8 s off is cut unless the title is exact on a Topic or official audio upload`() {
+        val song = track("Perfect", "Ed Sheeran", durationMs = 263_000L)
+        // A music video with a long intro: right title, right artist, 12 s longer.
+        assertFalse(SpotifyTrackMatcher.accepts(song, "Ed Sheeran - Perfect (Official Music Video)", "Ed Sheeran", 275_000L))
+        // The auto-generated Topic upload of the same song, 9 s off, is still allowed (but only LOW).
+        val topic = SpotifyTrackMatcher.score(song, "Perfect", "Ed Sheeran - Topic", 272_000L)
+        assertTrue(topic.accepted)
+        assertEquals(MatchConfidence.LOW, topic.confidence)
+        // 9 s off with a loose title is cut.
+        assertFalse(SpotifyTrackMatcher.accepts(song, "Ed Sheeran - Perfect (Acoustic Cover)", "Ed Sheeran - Topic", 272_000L))
+    }
+
+    @Test
+    fun `the duration bonus decays smoothly with the seconds off`() {
+        val song = track("Perfect", "Ed Sheeran", durationMs = 263_000L)
+        val totals = listOf(0L, 2_000L, 5_000L, 8_000L).map { off ->
+            SpotifyTrackMatcher.score(song, "Ed Sheeran - Perfect", "Ed Sheeran", 263_000L + off).total
+        }
+        assertEquals(totals.sortedDescending(), totals)
+        assertEquals(totals.distinct().size, totals.size)
+    }
+
+    @Test
+    fun `artist gate rejects a stranger unless the title is exact and the duration within 2 s`() {
+        val song = track("Dreams", "Fleetwood Mac", durationMs = 257_000L)
+        assertTrue(SpotifyTrackMatcher.accepts(song, "Dreams", "Random Uploader", 258_000L))
+        assertFalse(SpotifyTrackMatcher.accepts(song, "Dreams", "Random Uploader", 260_500L))
+        assertFalse(SpotifyTrackMatcher.accepts(song, "Dreams (Lyrics)", "Random Uploader"))
+        // Any one artist of several is enough.
+        val duo = track("All The Stars", "Kendrick Lamar", "SZA", durationMs = 232_000L)
+        assertTrue(SpotifyTrackMatcher.accepts(duo, "All The Stars", "SZA - Topic", 232_500L))
+    }
+
+    @Test
+    fun `confidence is HIGH, MEDIUM or LOW`() {
+        val song = track("Perfect", "Ed Sheeran", durationMs = 263_000L)
+        val high = SpotifyTrackMatcher.score(song, "Perfect", "Ed Sheeran - Topic", 263_400L)
+        assertEquals(MatchConfidence.HIGH, high.confidence)
+
+        // No duration to check: accepted by title + artist, but not HIGH.
+        val medium = SpotifyTrackMatcher.score(song, "Ed Sheeran - Perfect (Official Video)", "Ed Sheeran")
+        assertEquals(MatchConfidence.MEDIUM, medium.confidence)
+
+        // Exact title and duration but no artist evidence: only the gate exemption lets it in.
+        val low = SpotifyTrackMatcher.score(song, "Perfect", "Random Uploader", 263_900L)
+        assertEquals(MatchConfidence.LOW, low.confidence)
+
+        val rejected = SpotifyTrackMatcher.score(song, "Perfect (Live)", "Ed Sheeran")
+        assertEquals(null, rejected.confidence)
+    }
+
+    @Test
+    fun `best takes the highest score and the earlier candidate on a tie`() {
+        val song = track("Dreams", "Fleetwood Mac", durationMs = 257_000L)
+        val first = candidate("a", "Dreams", "Fleetwood Mac - Topic", 257_000L)
+        val twin = first.copy(id = "b")
+        val worse = candidate("c", "Fleetwood Mac - Dreams (Lyrics)", "7clouds", 259_000L)
+        assertEquals("a", SpotifyTrackMatcher.best(song, listOf(worse, first, twin))!!.candidate.id)
+        assertEquals("a", SpotifyTrackMatcher.best(song, listOf(first, twin))!!.candidate.id)
+        assertEquals(null, SpotifyTrackMatcher.best(song, listOf(candidate("x", "Other Song", "Nobody", 100_000L))))
+    }
+
+    private fun candidate(id: String, title: String, channel: String, durationMs: Long) = MatchCandidate(
+        id = id, title = title, channel = channel, durationMs = durationMs, sourceName = "Test",
+        song = com.lostf1sh.pixelplayeross.data.model.Song.emptySong().copy(id = id, title = title)
+    )
+
     private fun track(title: String, vararg artists: String, durationMs: Long = 0L) = SpotifyPlaylistTrack(
         title = title,
         artists = artists.toList(),

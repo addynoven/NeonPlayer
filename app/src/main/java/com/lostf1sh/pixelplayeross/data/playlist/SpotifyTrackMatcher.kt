@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.playlist
 
 import com.lostf1sh.pixelplayeross.data.spotify.SpotifyPlaylistTrack
+import kotlin.math.exp
 import java.util.Locale
 
 /**
@@ -8,15 +9,19 @@ import java.util.Locale
  * above [ACCEPT_SCORE] instead of hard accepting or rejecting on one string rule.
  *
  * Signals, strongest first:
- *  - duration: within ~3 s of Spotify's is a big bonus, beyond ~10 s a penalty;
+ *  - duration: spotDL's smooth curve, 45 * exp(-0.1 * secondsOff); more than 8 s off is a hard
+ *    reject unless the title is ~exact and the upload is a Topic / official-audio one;
  *  - title similarity (Dice over word tokens) after stripping artist names, feat/with credits,
  *    `- From "..."`, (Explicit Ver.), remaster tags, Official Video/Lyrics noise, punctuation,
  *    and mapping `&` to `and`;
- *  - artist: named in the title ("Artist - Song") or in the channel (Topic/VEVO count extra);
+ *  - artist gate: a Spotify artist must be named in the title or the channel, unless the title is
+ *    exact and the duration within 2 s; Topic/VEVO channels add a bonus (ties go to Topic);
  *  - variant words (live, remix, karaoke, cover, sped up …) the Spotify title lacks are a heavy
- *    penalty.
- * A loose title (0.5-0.7) is only accepted when the duration matches closely; with a close
- * duration and a good title, a missing artist is forgiven.
+ *    penalty (spotDL's forbidden words).
+ * A loose title (0.5-0.7) is only accepted when the duration is within 3 s. Each accepted
+ * candidate carries a [MatchConfidence] so the UI can list the shaky ones.
+ *
+ * The album signal other tools use is skipped: Spotify's embed page gives no album per track.
  */
 object SpotifyTrackMatcher {
 
@@ -64,7 +69,29 @@ object SpotifyTrackMatcher {
         listOfNotNull(track.artists.firstOrNull(), track.title).joinToString(" - ").trim()
 
     /** Result of scoring one candidate; [breakdown] is what the debug log prints. */
-    data class MatchScore(val total: Int, val accepted: Boolean, val breakdown: String)
+    data class MatchScore(
+        val total: Int,
+        val accepted: Boolean,
+        val breakdown: String,
+        /** Null when not [accepted]. */
+        val confidence: MatchConfidence? = null
+    )
+
+    /** A candidate with its score; [best] picks the winner. */
+    data class Ranked(val candidate: MatchCandidate, val score: MatchScore)
+
+    fun score(track: SpotifyPlaylistTrack, candidate: MatchCandidate): MatchScore =
+        score(track, candidate.title, candidate.channel, candidate.durationMs)
+
+    /** Best accepted candidate; ties keep search order (so songs rank before videos). */
+    fun best(track: SpotifyPlaylistTrack, candidates: List<MatchCandidate>): Ranked? {
+        var best: Ranked? = null
+        for (candidate in candidates) {
+            val ranked = Ranked(candidate, score(track, candidate))
+            if (ranked.score.accepted && (best == null || ranked.score.total > best.score.total)) best = ranked
+        }
+        return best
+    }
 
     fun accepts(
         track: SpotifyPlaylistTrack,
@@ -101,14 +128,24 @@ object SpotifyTrackMatcher {
         val variant = hasUnnamedVariant(expected, candidate)
         val durationDiff = durationDiffMs(track.durationMs, candidateDurationMs)
 
+        val seconds = durationDiff?.let { it / 1000.0 }
+        val officialAudio = topic || candidateTitle.lowercase(Locale.ROOT).contains("audio")
+        val exactTitle = similarity >= 0.999f
+        val farOff = durationDiff != null && durationDiff > HARD_CUT_MS
+        // Beyond the cut-off only an exact title on an auto-generated/official-audio upload survives.
+        val cutOff = farOff && !(exactTitle && officialAudio)
+
         var total = (similarity * TITLE_POINTS).toInt()
         val parts = StringBuilder("title=%.2f".format(Locale.ROOT, similarity))
-        when {
-            durationDiff == null -> parts.append(" dur=?")
-            durationDiff <= CLOSE_MS -> { total += 40; parts.append(" dur=+40(${durationDiff / 1000.0}s)") }
-            durationDiff <= NEAR_MS -> { total += 15; parts.append(" dur=+15(${durationDiff / 1000.0}s)") }
-            durationDiff <= FAR_MS -> { total -= 25; parts.append(" dur=-25(${durationDiff / 1000.0}s)") }
-            else -> { total -= 40; parts.append(" dur=-40(${durationDiff / 1000.0}s)") }
+        if (seconds == null) {
+            parts.append(" dur=?")
+        } else if (farOff) {
+            total -= 15
+            parts.append(" dur=-15(%.1fs)".format(Locale.ROOT, seconds))
+        } else {
+            val points = Math.round(DURATION_POINTS * exp(-0.1 * seconds)).toInt()
+            total += points
+            parts.append(" dur=+$points(%.1fs)".format(Locale.ROOT, seconds))
         }
         if (artistKnown) { total += ARTIST_POINTS; parts.append(" artist=+$ARTIST_POINTS") } else parts.append(" artist=none")
         if (topic) { total += 10; parts.append(" topic=+10") }
@@ -116,15 +153,26 @@ object SpotifyTrackMatcher {
         parts.append(" total=$total")
 
         val durationClose = durationDiff != null && durationDiff <= CLOSE_MS
+        // Artist gate: an exact title with a near-identical duration is evidence enough.
+        val gateExempt = exactTitle && durationDiff != null && durationDiff <= GATE_EXEMPT_MS
         val accepted = when {
+            cutOff -> { parts.append(" CUT(duration)"); false }
             similarity < MIN_LOOSE_SIMILARITY -> false
             // A looser title needs the duration to vouch for it.
             similarity < MIN_TITLE_SIMILARITY && !durationClose -> false
             // No Spotify artist to compare: only an exact title will do.
-            track.artists.isEmpty() -> expected == candidate && !variant && (durationDiff == null || durationDiff <= FAR_MS)
+            track.artists.isEmpty() -> expected == candidate && !variant && !farOff
+            !artistKnown && !gateExempt -> { parts.append(" GATE(artist)"); false }
             else -> total >= ACCEPT_SCORE
         }
-        return MatchScore(total, accepted, parts.toString())
+        val confidence = if (!accepted) null else when {
+            total >= HIGH_SCORE && durationClose && similarity >= MIN_TITLE_SIMILARITY && artistKnown && !farOff ->
+                MatchConfidence.HIGH
+            similarity < MIN_TITLE_SIMILARITY || !artistKnown || farOff || track.artists.isEmpty() ->
+                MatchConfidence.LOW
+            else -> MatchConfidence.MEDIUM
+        }
+        return MatchScore(total, accepted, parts.toString(), confidence)
     }
 
     /** Lowercases, drops YouTube decorations, guest credits and punctuation, collapses spaces. */
@@ -217,9 +265,12 @@ object SpotifyTrackMatcher {
     private const val MIN_LOOSE_SIMILARITY = 0.5f
     private const val TITLE_POINTS = 50
     private const val ARTIST_POINTS = 30
+    private const val DURATION_POINTS = 45
     private const val CLOSE_MS = 3_000L
-    private const val NEAR_MS = 10_000L
-    private const val FAR_MS = 30_000L
+    private const val GATE_EXEMPT_MS = 2_000L
+    /** spotDL-style curve is cut hard beyond this. */
+    private const val HARD_CUT_MS = 8_000L
+    private const val HIGH_SCORE = 100
     /** Minimum [MatchScore.total] for a candidate to count as the track. */
     const val ACCEPT_SCORE = 60
     private const val COMPACT_ARTIST_MIN = 4
