@@ -751,6 +751,10 @@ fun HomeScreen(
                         )
                     }
                 }
+                // NEON: local shelves ported from Metrolist (Keep listening, Quick picks, Forgotten favorites).
+                item(key = "neon_local_shelves", contentType = "neon_local_shelves") {
+                    com.lostf1sh.pixelplayeross.presentation.neon.shelves.NeonLocalHomeShelves(playerViewModel, currentSong?.id)
+                }
             }
         }
         if (bottomGradientHeight > 0.dp) {

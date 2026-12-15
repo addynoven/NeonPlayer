@@ -52,6 +52,7 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/data/resume/` (`SongResume.kt`, `ResumePolicy.kt`, `ResumeTracker.kt`), `test/data/resume/ResumePolicyTest.kt` | Per-song resume: Room table `song_resume` with its DAO and migration 7 to 8, the decision rule and its constants, and the tracker that saves every 5 s and seeks back on song start. |
 | `pp/di/NeonModule.kt` | Hilt binding for `SongResumeDao`, so `AppModule.kt` only gets the migration line. |
 | `pp/presentation/neon/IncognitoBadge.kt`, `test/data/neon/IncognitoGateTest.kt` | The small "Incognito" pill shown while the mode is on (tap to turn off), and the gate test. |
+| `pp/data/shelves/LocalHomeShelves.kt`, `pp/presentation/neon/shelves/` (`NeonLocalShelvesViewModel.kt`, `NeonLocalHomeShelves.kt`), `app/src/main/res/values/strings_neon_shelves.xml`, `test/data/shelves/LocalHomeShelvesTest.kt`, `docs/NOTICE-metrolist.md` | Local Home shelves (Keep listening, Quick picks, Forgotten favorites) ported from Metrolist over our play history and engagement stats. Licence entries in `docs/NOTICE-metrolist.md`. |
 
 ## 2. Upstream files we edit
 
@@ -120,6 +121,7 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `data/repository/MusicRepositoryImpl.kt` | 1 | NEON: incognito gate in `addSearchHistoryItem`. |
 | `presentation/viewmodel/ListeningStatsTracker.kt` | 1 | NEON: incognito gate on the history and stats write (condition of the `listened >= MIN_SESSION_LISTEN_MS` block). |
 | `MainActivity.kt` | 3 | NEON: draws `NeonIncognitoBadge()` over the app content. |
+| `presentation/screens/HomeScreen.kt` | 4 | NEON: one `item` at the end of the Home list that shows `NeonLocalHomeShelves`. |
 
 ### Tests (upstream files we edit)
 

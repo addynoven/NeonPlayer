@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neon_shelf_keep_listening">Keep listening</string>
+    <string name="neon_shelf_quick_picks">Quick picks</string>
+    <string name="neon_shelf_forgotten_favorites">Forgotten favorites</string>
+</resources>
