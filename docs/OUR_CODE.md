@@ -55,6 +55,11 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/data/shelves/LocalHomeShelves.kt`, `pp/presentation/neon/shelves/` (`NeonLocalShelvesViewModel.kt`, `NeonLocalHomeShelves.kt`), `app/src/main/res/values/strings_neon_shelves.xml`, `test/data/shelves/LocalHomeShelvesTest.kt`, `docs/NOTICE-metrolist.md` | Local Home shelves (Keep listening, Quick picks, Forgotten favorites) ported from Metrolist over our play history and engagement stats. Licence entries in `docs/NOTICE-metrolist.md`. |
 ||||||| ee8c73816
 | `pp/data/youtube/YouTubeRadio*.kt` (Parser, Models, Client, Controller, Songs, Settings), `pp/presentation/neon/NeonRadio.kt`, `pp/presentation/neon/NeonRadioUi.kt`, `app/src/main/res/values/strings_neon_radio.xml`, `docs/NOTICE-metrolist.md`, `test/data/youtube/YouTubeRadio*Test.kt`, `app/src/test/resources/youtube/next_radio_*.json` | YouTube radio ("Start radio" in the song menu) and the autoplay refill, ported from Metrolist (see the notice). The JSON files are real `/next` answers, trimmed. |
+||||||| ee8c73816
+| `pp/data/lastfm/` (`LastFmApi.kt`, `LastFmProtocol.kt`, `LastFmScrobbler.kt`, `LastFmScrobbleRules.kt`, `PendingScrobbleQueue.kt`, `LastFmAccountStore.kt`, `ScrobbleApiException.kt`), `test/data/lastfm/` | Last.fm scrobbling ported from Metrolist: login (`auth.getMobileSession`), now playing, scrobble, and an offline queue kept in a JSON file (`files/neon_lastfm_pending.json`) so no Room migration is needed. Fed by the `ScrobbleManager` hooks. |
+| `pp/data/discord/` (gateway, presence, auth, external assets, controller, `DiscordAuthCallbackActivity.kt`), `test/data/discord/` | Discord Rich Presence ported from Metrolist: OAuth2 PKCE sign-in, gateway over OkHttp, throttled presence. Driven by the `ResumeTracker` player hooks. |
+| `pp/presentation/neon/NeonScrobbleAccounts.kt`, `app/src/main/res/values/strings_neon_scrobble.xml` | One Accounts card for Last.fm and Discord (our own Material 3 card, sign-in dialog). |
+| `docs/NOTICE-metrolist.md`, `docs/LASTFM_DISCORD_SETUP.md` | Which files are ported from Metrolist (GPL-3.0), and the keys the owner must supply. |
 
 ## 2. Upstream files we edit
 
@@ -129,6 +134,12 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/viewmodel/PlayerViewModel.kt` | 3 | NEON: radio hooks, `NeonRadio.attach` in `init` and `NeonRadio.onTrackChanged()` in `onMediaItemTransition`. |
 | `presentation/components/SongInfoBottomSheet.kt` | 1 | NEON: one `item` with the "Start radio" button (YouTube songs only). |
 | `presentation/neon/NeonSettingsItems.kt` | 1 | NEON: the autoplay switch, in the playback settings. |
+||||||| ee8c73816
+| `data/listenbrainz/ScrobbleManager.kt` | 3 | NEON: injects `LastFmScrobbler` and forwards `onPlayingNow` and `onSessionFinalized` to it, after the incognito gate. |
+| `data/resume/ResumeTracker.kt` | 3 | NEON: injects `DiscordPresenceController` and calls `onPlayerState(player)` from `onIsPlayingChanged` and `onMediaItemTransition`. |
+| `presentation/screens/AccountsScreen.kt` | 1 | NEON: one `item { NeonScrobbleAccountsCard() }` under the YouTube Music card. |
+| `app/src/main/AndroidManifest.xml` | 14 | NEON: `DiscordAuthCallbackActivity` with the `neonplayer-auth://discord/callback` redirect filter. |
+| `app/build.gradle.kts` | 12 | NEON: reads `LASTFM_API_KEY`, `LASTFM_SECRET`, `DISCORD_APP_ID` (empty by default) into `BuildConfig`. |
 
 ### Tests (upstream files we edit)
 

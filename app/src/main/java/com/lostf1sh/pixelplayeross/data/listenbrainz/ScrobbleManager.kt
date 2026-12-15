@@ -31,6 +31,7 @@ class ScrobbleManager @Inject constructor(
     private val listenBrainzDao: ListenBrainzDao,
     private val listenBrainzRepository: ListenBrainzRepository,
     private val listenBrainzPreferences: ListenBrainzPreferencesRepository,
+    private val neonLastFm: com.lostf1sh.pixelplayeross.data.lastfm.LastFmScrobbler, // NEON: Last.fm
     @AppScope private val scope: CoroutineScope
 ) {
     private var lastPlayingNowSongId: String? = null
@@ -54,6 +55,7 @@ class ScrobbleManager @Inject constructor(
         trackDurationMs: Long
     ) {
         if (!com.lostf1sh.pixelplayeross.data.neon.IncognitoGate.canRecord()) return // NEON: incognito
+        neonLastFm.onSessionFinalized(songId, startedAtEpochMs, listenedMs, trackDurationMs) // NEON: Last.fm
         if (!listenBrainzRepository.hasToken()) return
         if (!meetsListenThreshold(listenedMs, trackDurationMs)) return
         scope.launch {
@@ -64,6 +66,7 @@ class ScrobbleManager @Inject constructor(
 
     fun onPlayingNow(songId: String) {
         if (!com.lostf1sh.pixelplayeross.data.neon.IncognitoGate.canRecord()) return // NEON: incognito
+        neonLastFm.onPlayingNow(songId) // NEON: Last.fm
         if (!listenBrainzRepository.isAuthorized()) return
         val now = SystemClock.elapsedRealtime()
         synchronized(this) {
