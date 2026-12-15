@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.data.soundcloud
 
+import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.search.SearchInfo
@@ -68,7 +69,8 @@ internal class NewPipeSoundCloudSource : SoundCloudSource {
                 else -> return@mapNotNull null
             }
             val url = stream.content?.takeIf { stream.isUrl } ?: return@mapNotNull null
-            SoundCloudAudioStream(url, delivery, stream.averageBitrate)
+            val opus = stream.format in setOf(MediaFormat.OPUS, MediaFormat.WEBMA_OPUS, MediaFormat.OGG, MediaFormat.WEBMA)
+            SoundCloudAudioStream(url, delivery, stream.averageBitrate, isOpus = opus)
         }
 
     private fun toTrack(item: StreamInfoItem): SoundCloudTrack? {

@@ -31,25 +31,31 @@ data class SoundCloudAudioStream(
     val url: String,
     val delivery: SoundCloudDelivery,
     /** kbit/s, or <= 0 when unknown. */
-    val bitrateKbps: Int
+    val bitrateKbps: Int,
+    /** Opus in an Ogg container: ExoPlayer's HLS source cannot play it, so it is never chosen. */
+    val isOpus: Boolean = false
 )
+
+/** The mime type that makes ExoPlayer build an HLS media source for a `soundcloud://` item. */
+const val SOUNDCLOUD_HLS_MIME_TYPE = "application/x-mpegURL"
 
 /** A resolved stream and how it should be fetched. */
 data class SoundCloudStream(val url: String, val delivery: SoundCloudDelivery, val bitrateKbps: Int)
 
 /**
- * Picks the stream to play.
+ * Picks the stream to play: **HLS first** (mp3 or aac, never opus), progressive only as a fallback.
  *
- * Progressive wins over HLS even when the HLS rendition has a higher bitrate: a progressive URL is
- * one plain file that answers range requests, so ExoPlayer seeks instantly, our stream proxy can
- * relay it like Navidrome, and the downloader can save it with a normal GET. HLS is a playlist of
- * segments that needs a separate media source and cannot be saved as one file. HLS is only the
- * fallback when no progressive stream exists. Within a delivery type the highest bitrate wins.
+ * SoundCloud now offers progressive MP3 for few tracks but HLS for all of them. ExoPlayer must be
+ * told "this item is HLS" when the item is built (see [SOUNDCLOUD_HLS_MIME_TYPE]), before any
+ * network call, so playback has to commit to HLS and the choice here has to agree with it. HLS
+ * plays natively through media3's HlsMediaSource, seeking included. A progressive stream is still
+ * returned for tracks that have nothing else (the player cannot use it; downloads can).
+ * Within a delivery type the highest bitrate wins.
  */
 internal fun chooseSoundCloudStream(streams: List<SoundCloudAudioStream>): SoundCloudStream? {
-    val usable = streams.filter { it.url.startsWith("http", ignoreCase = true) }
-    val pick = usable.filter { it.delivery == SoundCloudDelivery.PROGRESSIVE }.maxByOrNull { it.bitrateKbps }
-        ?: usable.filter { it.delivery == SoundCloudDelivery.HLS }.maxByOrNull { it.bitrateKbps }
+    val usable = streams.filter { it.url.startsWith("http", ignoreCase = true) && !it.isOpus }
+    val pick = usable.filter { it.delivery == SoundCloudDelivery.HLS }.maxByOrNull { it.bitrateKbps }
+        ?: usable.filter { it.delivery == SoundCloudDelivery.PROGRESSIVE }.maxByOrNull { it.bitrateKbps }
         ?: return null
     return SoundCloudStream(pick.url, pick.delivery, pick.bitrateKbps)
 }

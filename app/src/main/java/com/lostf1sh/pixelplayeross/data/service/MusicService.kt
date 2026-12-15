@@ -1637,6 +1637,7 @@ class MusicService : MediaSessionService() {
         return MediaItem.Builder()
             .setMediaId(snapshotItem.mediaId)
             .setUri(MediaItemBuilder.playbackUri(snapshotItem.uri))
+            .setMimeType(com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudIds.mimeTypeForUri(snapshotItem.uri)) // NEON: restored SoundCloud items must stay HLS-typed
             .setMediaMetadata(metadataBuilder.build())
             .build()
     }

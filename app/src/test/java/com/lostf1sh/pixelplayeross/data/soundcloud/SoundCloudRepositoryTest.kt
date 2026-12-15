@@ -64,7 +64,7 @@ class SoundCloudRepositoryTest {
     }
 
     @Test
-    fun `resolve stream asks for the permalink and picks progressive`() = runTest {
+    fun `resolve stream asks for the permalink and picks hls`() = runTest {
         val source = FakeSource(
             streams = listOf(
                 SoundCloudAudioStream("https://h/hls", SoundCloudDelivery.HLS, 160),
@@ -73,8 +73,8 @@ class SoundCloudRepositoryTest {
         )
         val stream = SoundCloudRepository(source, SoundCloudUnavailableTracker()).resolveStream("soundcloud://A/B").getOrThrow()
         assertThat(source.lastStreamUrl).isEqualTo("https://soundcloud.com/a/b")
-        assertThat(stream.url).isEqualTo("https://h/prog")
-        assertThat(stream.delivery).isEqualTo(SoundCloudDelivery.PROGRESSIVE)
+        assertThat(stream.url).isEqualTo("https://h/hls")
+        assertThat(stream.delivery).isEqualTo(SoundCloudDelivery.HLS)
     }
 
     @Test
@@ -96,15 +96,26 @@ class SoundCloudRepositoryTest {
     }
 
     @Test
-    fun `stream choice prefers progressive then best bitrate and ignores junk`() {
-        fun s(u: String, d: SoundCloudDelivery, b: Int) = SoundCloudAudioStream(u, d, b)
+    fun `stream choice prefers hls mp3 or aac then progressive and never opus`() {
+        fun s(u: String, d: SoundCloudDelivery, b: Int, opus: Boolean = false) =
+            SoundCloudAudioStream(u, d, b, opus)
         assertThat(chooseSoundCloudStream(emptyList())).isNull()
         assertThat(chooseSoundCloudStream(listOf(s("", SoundCloudDelivery.HLS, 320)))).isNull()
+        // HLS only, which is what most tracks offer now, plays.
         assertThat(
             chooseSoundCloudStream(
                 listOf(s("https://a", SoundCloudDelivery.HLS, 64), s("https://b", SoundCloudDelivery.HLS, 160))
             )?.url
         ).isEqualTo("https://b")
+        // Opus HLS is skipped even when it has the higher bitrate.
+        assertThat(
+            chooseSoundCloudStream(
+                listOf(s("https://opus", SoundCloudDelivery.HLS, 256, opus = true), s("https://mp3", SoundCloudDelivery.HLS, 128))
+            )?.url
+        ).isEqualTo("https://mp3")
+        // Only opus: nothing the player can use.
+        assertThat(chooseSoundCloudStream(listOf(s("https://opus", SoundCloudDelivery.HLS, 64, opus = true)))).isNull()
+        // Progressive is the fallback when there is no HLS.
         assertThat(
             chooseSoundCloudStream(
                 listOf(s("https://a", SoundCloudDelivery.PROGRESSIVE, 64), s("https://b", SoundCloudDelivery.PROGRESSIVE, 128))

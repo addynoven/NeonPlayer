@@ -119,6 +119,10 @@ internal object SoundCloudIds {
     /** A link the playlist importer can start from: a `/sets/` link or a short share link. */
     fun isImportableLink(link: String): Boolean = isPlaylistLink(link) || isShortLink(link)
 
+    /** The player mime type for a queue URI: HLS for `soundcloud://`, null (let ExoPlayer infer) otherwise. */
+    fun mimeTypeForUri(uri: String): String? =
+        if (uri.startsWith(URI_PREFIX, ignoreCase = true)) SOUNDCLOUD_HLS_MIME_TYPE else null
+
     fun uriOf(ref: String): String = URI_PREFIX + ref
 
     fun permalinkOf(ref: String): String = "https://soundcloud.com/$ref"

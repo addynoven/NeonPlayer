@@ -24,15 +24,16 @@ class SoundCloudPlaylistImporterTest {
         return SoundCloudPlaylistImporter(SoundCloudRepository(source, SoundCloudUnavailableTracker()))
     }
 
-    private val ok = listOf(SoundCloudAudioStream("https://cdn/x", SoundCloudDelivery.PROGRESSIVE, 128))
+    private val ok = listOf(SoundCloudAudioStream("https://cdn/x", SoundCloudDelivery.HLS, 128))
 
     @Test
-    fun `playable tracks are kept and go plus blocked and hls only are reported`() = runTest {
-        val importer = importer(listOf(track("free"), track("goplus"), track("blocked"), track("hls"), track("flaky"))) { name ->
+    fun `playable tracks are kept and go plus blocked and progressive only are reported`() = runTest {
+        val importer = importer(listOf(track("free"), track("goplus"), track("blocked"), track("progonly"), track("flaky"), track("hls"))) { name ->
             when (name) {
                 "goplus" -> throw SoundCloudGoPlusContentException()
                 "blocked" -> throw GeographicRestrictionException("no")
                 "hls" -> listOf(SoundCloudAudioStream("https://cdn/h", SoundCloudDelivery.HLS, 160))
+                "progonly" -> listOf(SoundCloudAudioStream("https://cdn/p", SoundCloudDelivery.PROGRESSIVE, 128))
                 "flaky" -> throw IOException("offline")
                 else -> ok
             }
@@ -45,14 +46,14 @@ class SoundCloudPlaylistImporterTest {
             onChecked = { checks += it }
         ).getOrThrow()
 
-        assertThat(loaded).isEqualTo("Mix" to 5)
-        assertThat(checks).hasSize(5)
+        assertThat(loaded).isEqualTo("Mix" to 6)
+        assertThat(checks).hasSize(6)
         // A network blip must not drop a track from the playlist.
-        assertThat(result.songs.map { it.title }).containsExactly("free", "flaky").inOrder()
+        assertThat(result.songs.map { it.title }).containsExactly("free", "flaky", "hls").inOrder()
         assertThat(result.unavailable.map { it.title to it.reason }).containsExactly(
             "goplus" to SoundCloudUnavailableReason.GO_PLUS,
             "blocked" to SoundCloudUnavailableReason.GEO_BLOCKED,
-            "hls" to SoundCloudUnavailableReason.NO_STREAM
+            "progonly" to SoundCloudUnavailableReason.NO_STREAM
         ).inOrder()
         assertThat(result.songs.first().contentUriString).isEqualTo("soundcloud://u/free")
     }

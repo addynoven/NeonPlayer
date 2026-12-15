@@ -102,6 +102,13 @@ class SoundCloudIdsTest {
     }
 
     @Test
+    fun `queue mime type is hls only for soundcloud uris`() {
+        assertThat(SoundCloudIds.mimeTypeForUri("soundcloud://a/b")).isEqualTo(SOUNDCLOUD_HLS_MIME_TYPE)
+        assertThat(SoundCloudIds.mimeTypeForUri("youtube://dQw4w9WgXcQ")).isNull()
+        assertThat(SoundCloudIds.mimeTypeForUri("content://media/1")).isNull()
+    }
+
+    @Test
     fun `short links and importable links`() {
         assertThat(SoundCloudIds.isShortLink("https://on.soundcloud.com/AbC123xyz")).isTrue()
         assertThat(SoundCloudIds.isShortLink("on.soundcloud.com/AbC123xyz")).isTrue()

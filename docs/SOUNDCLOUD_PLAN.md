@@ -4,6 +4,16 @@
 link) are done** and wait for a build and a device test. **Phase 2 is next: Spotify fallback and
 offline downloads** (steps 4 and 5 below). Steps 1 to 3 below describe what phase 1 did.
 
+## Playback is HLS (changed after the first phone test)
+
+SoundCloud no longer offers progressive MP3 for most tracks, only HLS. So: `chooseSoundCloudStream`
+prefers HLS (mp3/aac, never Ogg Opus, which media3's HLS source cannot play) and keeps progressive only
+as a fallback. `Song.mimeType` for SoundCloud is `application/x-mpegURL`, which makes `DefaultMediaSourceFactory`
+build an `HlsMediaSource` for the item before any network call (restored queue items get the same type through
+one hook in `MusicService`). The engine hands ExoPlayer the playlist URL directly (the local relay is not used
+for HLS); seeking is native. New dependency: `androidx.media3:media3-exoplayer-hls` (same version as the other
+media3 libraries). A track with no HLS stream is treated as unavailable in the player and in imports.
+
 ## Phase 1: what was wired (and where the hooks are)
 
 | Area | New (ours) | Upstream hook, all marked `// NEON:` |

@@ -10,7 +10,7 @@ class SoundCloudUserAgentTest {
     fun `soundcloud hosts get the desktop agent`() {
         listOf(
             "soundcloud.com", "www.soundcloud.com", "api-v2.soundcloud.com", "m.soundcloud.com",
-            "a-v2.sndcdn.com", "cf-media.sndcdn.com", "sndcdn.com", "API-V2.SoundCloud.com"
+            "a-v2.sndcdn.com", "playback.media-streaming.soundcloud.cloud", "cf-media.sndcdn.com", "sndcdn.com", "API-V2.SoundCloud.com"
         ).forEach { host ->
             assertThat(SoundCloudUserAgent.forHost(host, app)).isEqualTo(SoundCloudUserAgent.DESKTOP)
         }

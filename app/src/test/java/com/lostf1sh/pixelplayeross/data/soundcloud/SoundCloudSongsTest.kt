@@ -14,6 +14,8 @@ class SoundCloudSongsTest {
         assertThat(song.path).isEqualTo(song.contentUriString)
         assertThat(song.sourceType).isEqualTo(SongSource.SOUNDCLOUD)
         assertThat(song.duration).isEqualTo(215_000)
+        // The mime type is what makes ExoPlayer build an HLS source for this item.
+        assertThat(song.mimeType).isEqualTo("application/x-mpegURL")
         assertThat(song.artistId).isEqualTo(SoundCloudIds.artistId("Some Artist"))
         assertThat(song.albumId).isEqualTo(SoundCloudIds.albumId("SoundCloud"))
         assertThat(song.id).isEqualTo(track.songId.toString())

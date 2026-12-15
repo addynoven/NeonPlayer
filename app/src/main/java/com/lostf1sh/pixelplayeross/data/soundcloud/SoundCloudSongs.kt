@@ -34,7 +34,7 @@ fun SoundCloudTrack.toSong(): Song {
         albumArtUriString = thumbnailUrl,
         duration = durationMs,
         genre = SOUNDCLOUD_ALBUM,
-        mimeType = "audio/mpeg",
+        mimeType = SOUNDCLOUD_HLS_MIME_TYPE, // makes ExoPlayer pick the HLS source
         bitrate = 128,
         sampleRate = 44100,
         sourceType = SongSource.SOUNDCLOUD
@@ -70,7 +70,7 @@ class SoundCloudLibrary @Inject constructor(private val musicDao: MusicDao) {
                     trackNumber = 0,
                     year = 0,
                     dateAdded = now,
-                    mimeType = "audio/mpeg",
+                    mimeType = SOUNDCLOUD_HLS_MIME_TYPE,
                     sourceType = SourceType.SOUNDCLOUD
                 )
             }

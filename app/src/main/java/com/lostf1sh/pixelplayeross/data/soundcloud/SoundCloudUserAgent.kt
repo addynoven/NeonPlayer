@@ -14,11 +14,12 @@ import okhttp3.Response
 object SoundCloudUserAgent {
     const val DESKTOP = "Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0"
 
-    /** True for soundcloud.com, sndcdn.com and any subdomain of them (api-v2, a-v2, cf-media, ...). */
+    /** True for soundcloud.com, sndcdn.com, soundcloud.cloud (the HLS playlist host) and any subdomain of them (api-v2, a-v2, cf-media, ...). */
     fun isSoundCloudHost(host: String?): Boolean {
         val h = host?.lowercase() ?: return false
         return h == "soundcloud.com" || h.endsWith(".soundcloud.com") ||
-            h == "sndcdn.com" || h.endsWith(".sndcdn.com")
+            h == "sndcdn.com" || h.endsWith(".sndcdn.com") ||
+            h == "soundcloud.cloud" || h.endsWith(".soundcloud.cloud")
     }
 
     /** The User-Agent to send to [host]: desktop for SoundCloud, [current] (unchanged) otherwise. */

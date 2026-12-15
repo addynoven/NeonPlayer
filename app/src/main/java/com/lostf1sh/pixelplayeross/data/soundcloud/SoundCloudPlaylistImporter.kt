@@ -62,7 +62,7 @@ class SoundCloudPlaylistImporter @Inject constructor(
         val result = repository.resolveStream(track.ref)
         val reason = result.exceptionOrNull()?.let { SoundCloudError.from(it).unavailableReason() }
             ?: result.getOrNull()
-                ?.takeIf { it.delivery != SoundCloudDelivery.PROGRESSIVE }
+                ?.takeIf { it.delivery != SoundCloudDelivery.HLS }
                 ?.let { SoundCloudUnavailableReason.NO_STREAM }
         return reason?.let { UnavailableTrack(track.title, track.artist, it) }
     }

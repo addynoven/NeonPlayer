@@ -42,28 +42,48 @@ class SoundCloudStreamProxy @Inject constructor(
     override fun extractIdFromUri(uri: Uri): String? = SoundCloudIds.refOfUri(uri.toString())
 
     override suspend fun resolveStreamUrl(id: String): String? {
+        // The relay serves one plain file. Playback uses HLS and bypasses it (see resolveForEngine);
+        // this stays for progressive-only tracks, e.g. a later downloader.
         val stream = repository.resolveStream(id).getOrNull() ?: return null
-        // Our relay can only serve one plain file; an HLS playlist URL would be fed to the
-        // player as audio bytes. Treat it as unresolvable so the queue skips the track.
-        if (stream.delivery != SoundCloudDelivery.PROGRESSIVE) {
-            Timber.tag(proxyTag).w("No progressive stream for %s", id)
-            return null
-        }
-        return stream.url
+        return stream.url.takeIf { stream.delivery == SoundCloudDelivery.PROGRESSIVE }
     }
 
-    fun resolveSoundCloudUri(uriString: String): String? = resolveUri(uriString)
+    private data class Resolved(val url: String, val atMs: Long)
+
+    private val hlsUrls = java.util.concurrent.ConcurrentHashMap<String, Resolved>()
+
+    private fun freshHls(ref: String): String? =
+        hlsUrls[ref]?.takeIf { System.currentTimeMillis() - it.atMs < HLS_URL_TTL_MS }?.url
 
     /**
-     * What `DualPlayerEngine` calls for a `soundcloud://` item: starts the server if needed,
-     * warms the stream URL cache, and returns the local URL (or null, which leaves the raw URI
-     * and lets the player error, so the queue skips the track).
+     * Engine fast path (no network): the HLS playlist URL if this track was resolved a moment ago,
+     * else null so the engine falls back to [resolveForEngine].
+     */
+    fun resolveSoundCloudUri(uriString: String): String? =
+        SoundCloudIds.refOfUri(uriString)?.let(::freshHls)
+
+    /**
+     * What `DualPlayerEngine` calls for a `soundcloud://` item: the HLS playlist URL, handed to
+     * ExoPlayer directly (its HLS source fetches the segments, and seeking is native). The item is
+     * typed HLS by its mime type, so a track with no playable HLS stream returns null: the raw URI
+     * then fails and the queue skips it, like any unavailable track.
      */
     suspend fun resolveForEngine(uriString: String): Uri? {
-        if (!ensureReady(5_000L)) return null
-        val id = SoundCloudIds.refOfUri(uriString) ?: return null
-        runCatching { getOrFetchStreamUrl(id) }
-            .onFailure { Timber.tag(proxyTag).w(it, "SoundCloud stream warm-up failed") }
-        return resolveUri(uriString)?.let(Uri::parse)
+        val ref = SoundCloudIds.refOfUri(uriString) ?: return null
+        freshHls(ref)?.let { return Uri.parse(it) }
+        val stream = repository.resolveStream(ref).getOrNull() ?: return null
+        if (stream.delivery != SoundCloudDelivery.HLS ||
+            !stream.url.startsWith("https://") ||
+            !SoundCloudUserAgent.isSoundCloudHost(Uri.parse(stream.url).host)
+        ) {
+            Timber.tag(proxyTag).w("No usable HLS stream for %s", ref)
+            return null
+        }
+        hlsUrls[ref] = Resolved(stream.url, System.currentTimeMillis())
+        return Uri.parse(stream.url)
+    }
+
+    private companion object {
+        const val HLS_URL_TTL_MS = 20L * 60 * 1000
     }
 }

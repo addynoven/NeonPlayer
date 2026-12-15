@@ -160,3 +160,5 @@ easy to find.
 | `data/model/SongSource.kt`, `presentation/components/SourceBadge.kt` | enum value and badge label |
 | `presentation/viewmodel/SearchStateHolder.kt` | SoundCloud results next to YouTube (+ `SearchStateHolderTest` constructor argument) |
 | `data/playlist/PlaylistLinkDetector.kt`, `PlaylistImportRepository.kt`, `presentation/playlistimport/PlaylistImportController.kt`, `PlaylistImportDialog.kt` | detect and import SoundCloud playlists, show unavailable tracks |
+| `gradle/libs.versions.toml`, `app/build.gradle.kts` | `media3-exoplayer-hls` dependency, SoundCloud plays over HLS |
+| `data/service/MusicService.kt` (snapshot restore) | `setMimeType` so restored SoundCloud items stay HLS-typed |
