@@ -326,6 +326,13 @@ private fun ImportSucceeded(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+    if (snapshot.spotifyCapped) { // NEON:
+        Text(
+            text = stringResource(R.string.playlist_import_spotify_first_100),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     if (snapshot.skippedBeyondLimit > 0) {
         Text(
             text = stringResource(
@@ -481,6 +488,7 @@ private fun missLine(miss: MissedTrack): String {
 private fun errorMessageRes(error: PlaylistImportError?): Int = when (error) {
     PlaylistImportError.INVALID_LINK -> R.string.playlist_import_error_invalid_link
     PlaylistImportError.SPOTIFY_REFUSED -> R.string.playlist_import_error_spotify_refused
+    PlaylistImportError.SPOTIFY_FORMAT_CHANGED -> R.string.playlist_import_error_spotify_format_changed
     PlaylistImportError.SPOTIFY_NOT_FOUND -> R.string.playlist_import_error_spotify_not_found
     PlaylistImportError.SPOTIFY_UNAVAILABLE -> R.string.playlist_import_error_spotify_unavailable
     PlaylistImportError.SPOTIFY_EMPTY -> R.string.playlist_import_error_spotify_empty

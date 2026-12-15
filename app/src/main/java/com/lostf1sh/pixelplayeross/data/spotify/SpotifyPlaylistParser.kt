@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.spotify
 
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 /**
@@ -21,7 +22,9 @@ data class SpotifyPlaylist(
     val name: String,
     val ownerName: String?,
     val coverUrl: String?,
-    val tracks: List<SpotifyPlaylistTrack>
+    val tracks: List<SpotifyPlaylistTrack>,
+    /** True when Spotify's embed page capped the list, so the playlist may hold more tracks. */
+    val possiblyTruncated: Boolean = false
 )
 
 /** One page of the Web API playlist response. Header fields only matter on the first page. */
@@ -38,6 +41,8 @@ enum class SpotifyFetchError {
     INVALID_LINK,
     /** Spotify refused the anonymous token or the request itself (401/403/429 or no token). */
     REFUSED,
+    /** Spotify answered 200 but the page no longer has the shape we read. */
+    FORMAT_CHANGED,
     NOT_FOUND,
     UNAVAILABLE,
     EMPTY
@@ -49,10 +54,13 @@ class SpotifyImportException(
 ) : Exception(message)
 
 /**
- * Pure parsing for Spotify playlists: links, Web API JSON pages and the share page HTML.
+ * Pure parsing for Spotify playlists: links, Web API JSON pages and the embed page HTML.
  * No network and no Android types, so it can run under plain JVM unit tests.
  */
 object SpotifyPlaylistParser {
+
+    /** Spotify's embed page lists at most this many tracks. */
+    const val EMBED_TRACK_LIMIT = 100
 
     private val PLAYLIST_ID = Regex("^[A-Za-z0-9]{22}$")
 
@@ -89,22 +97,34 @@ object SpotifyPlaylistParser {
     }
 
     /**
-     * Parses the `trackList` array embedded in the public share page HTML. Used only as the
-     * fallback when the Web API route is refused.
+     * Parses the embed page (`open.spotify.com/embed/playlist/{id}`): its `__NEXT_DATA__` JSON
+     * holds the playlist entity (name, owner, cover) and a `trackList` of at most
+     * [EMBED_TRACK_LIMIT] entries.
      */
-    fun parseSharePage(html: String, playlistId: String): SpotifyPlaylist {
-        val trackListJson = extractJsonArrayAfter(html, "\"trackList\":")
-            ?: throw SpotifyImportException(SpotifyFetchError.UNAVAILABLE, "Share page carried no trackList")
-        val tracks = parseTrackList(trackListJson)
+    fun parseEmbedPage(html: String, playlistId: String): SpotifyPlaylist {
+        val nextData = Regex("<script id=\"__NEXT_DATA__\"[^>]*>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
+            .find(html)?.groupValues?.get(1)
+            ?: throw SpotifyImportException(SpotifyFetchError.FORMAT_CHANGED, "Embed page has no __NEXT_DATA__")
+        val entity = try {
+            JSONObject(nextData).getJSONObject("props").getJSONObject("pageProps")
+                .getJSONObject("state").getJSONObject("data").getJSONObject("entity")
+        } catch (e: JSONException) {
+            throw SpotifyImportException(SpotifyFetchError.FORMAT_CHANGED, "Embed page JSON has no playlist entity")
+        }
+        val trackArray = entity.optJSONArray("trackList")
+            ?: throw SpotifyImportException(SpotifyFetchError.FORMAT_CHANGED, "Embed page carried no trackList")
+        val tracks = parseTrackList(trackArray.toString())
         if (tracks.isEmpty()) {
-            throw SpotifyImportException(SpotifyFetchError.EMPTY, "Share page trackList is empty")
+            throw SpotifyImportException(SpotifyFetchError.EMPTY, "Embed page trackList is empty")
         }
         return SpotifyPlaylist(
             id = playlistId,
-            name = extractShareName(html) ?: playlistId,
-            ownerName = null,
-            coverUrl = extractShareCover(html),
-            tracks = tracks
+            name = entity.optStringOrNull("name") ?: entity.optStringOrNull("title") ?: playlistId,
+            ownerName = entity.optStringOrNull("subtitle"),
+            coverUrl = entity.optJSONObject("coverArt")?.optJSONArray("sources")?.firstUrl(),
+            tracks = tracks,
+            // The entity carries no total count, so a full page is the only sign of a cut-off.
+            possiblyTruncated = trackArray.length() >= EMBED_TRACK_LIMIT
         )
     }
 
@@ -156,19 +176,7 @@ object SpotifyPlaylistParser {
         return null
     }
 
-    /** og:title holds the playlist name, optionally suffixed with the site name. */
-    private fun extractShareName(html: String): String? =
-        Regex("og:title\" content=\"([^\"]+)\"").find(html)?.groupValues?.get(1)
-            ?.replace("&amp;", "&")
-            ?.replace(Regex("\\s*[-|]\\s*Spotify\\s*$"), "")
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-
-    private fun extractShareCover(html: String): String? =
-        Regex("\"image\":\\s*\"(https://[^\"]+)\"").find(html)?.groupValues?.get(1)
-            ?: Regex("og:image\" content=\"(https://[^\"]+)\"").find(html)?.groupValues?.get(1)
-
-    /** `artists` on the share page is sometimes a JSON string holding an array; accept both. */
+    /** Embed entries give artists as one `subtitle` string ("A, B"); an `artists` array is also accepted. */
     private fun shareArtists(entry: JSONObject): List<String> {
         val artists = mutableListOf<String>()
         when (val raw = entry.opt("artists")) {
@@ -177,7 +185,7 @@ object SpotifyPlaylistParser {
         }
         if (artists.isEmpty()) {
             entry.optStringOrNull("subtitle")
-                ?.split(',')
+                ?.split(Regex(",\\s*"))
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }
                 ?.let(artists::addAll)

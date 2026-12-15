@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.spotify
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,8 +12,8 @@ import org.junit.jupiter.params.provider.ValueSource
 
 /**
  * The sample files under src/test/resources/spotify are hand-written from the documented Web API
- * and share-page shapes. They were not captured from Spotify, so they pin our parser's behaviour
- * rather than Spotify's current output. Recapture them on a device if Spotify changes its pages.
+ * shape; sample_embed_page.html is a trimmed copy of a real embed page. They pin our parser's behaviour
+ * rather than Spotify's live output. Recapture the embed page if Spotify changes it.
  */
 class SpotifyPlaylistParserTest {
 
@@ -94,48 +95,63 @@ class SpotifyPlaylistParserTest {
     }
 
     @Test
-    fun `parses the share page trackList including a string-encoded artists field`() {
-        val playlist = SpotifyPlaylistParser.parseSharePage(sample("sample_share_page.html"), id)
+    fun `parses the embed page entity and trackList`() {
+        val playlist = SpotifyPlaylistParser.parseEmbedPage(sample("sample_embed_page.html"), id)
 
         assertEquals(id, playlist.id)
-        assertEquals("Sample Road Trip", playlist.name)
-        assertEquals("https://i.scdn.co/image/share-cover", playlist.coverUrl)
-        assertEquals(2, playlist.tracks.size)
+        assertEquals("Top 100 most streamed songs on Spotify *Updated*", playlist.name)
+        assertEquals("hoolgerssson", playlist.ownerName)
+        assertTrue(playlist.coverUrl!!.startsWith("https://image-cdn-ak.spotifycdn.com/"))
+        assertEquals(3, playlist.tracks.size)
+        assertFalse(playlist.possiblyTruncated)
 
         val first = playlist.tracks[0]
-        assertEquals("First Song", first.title)
-        // artists arrives as a JSON string holding an array; it must still be read.
-        assertEquals(listOf("Artist One", "Artist Two"), first.artists)
-        assertEquals(201_000L, first.durationMs)
-        assertEquals("https://i.scdn.co/image/album-a", first.albumArtUrl)
+        assertEquals("Blinding Lights", first.title)
+        assertEquals(listOf("The Weeknd"), first.artists)
+        assertEquals(200_040L, first.durationMs)
     }
 
     @Test
-    fun `share page titles keep brackets and escaped quotes intact`() {
-        val second = SpotifyPlaylistParser.parseSharePage(sample("sample_share_page.html"), id).tracks[1]
+    fun `embed page splits the subtitle into artists and keeps brackets and quotes in titles`() {
+        val second = SpotifyPlaylistParser.parseEmbedPage(sample("sample_embed_page.html"), id).tracks[1]
 
-        // The bracket inside the title must not end the trackList early, and \" must unescape.
         assertEquals("Song [Live] \"quoted\"", second.title)
-        assertEquals(listOf("Artist Three"), second.artists)
-        assertNull(second.albumArtUrl)
+        assertEquals(listOf("Artist One", "Artist Two"), second.artists)
     }
 
     @Test
-    fun `a share page without a trackList is an unavailable error`() {
-        val html = "<html><head><meta property=\"og:title\" content=\"X\"></head><body></body></html>"
+    fun `a full embed page of 100 tracks is flagged as possibly truncated`() {
+        val tracks = (1..100).joinToString(",") { """{"uri":"spotify:track:$it","title":"T$it","subtitle":"A","duration":1000}""" }
+        val playlist = SpotifyPlaylistParser.parseEmbedPage(embedHtml(tracks), id)
 
+        assertEquals(100, playlist.tracks.size)
+        assertTrue(playlist.possiblyTruncated)
+    }
+
+    @Test
+    fun `a page without __NEXT_DATA__ means the format changed`() {
         val error = assertThrows(SpotifyImportException::class.java) {
-            SpotifyPlaylistParser.parseSharePage(html, id)
+            SpotifyPlaylistParser.parseEmbedPage("<html><body>nothing</body></html>", id)
         }
-        assertEquals(SpotifyFetchError.UNAVAILABLE, error.reason)
+        assertEquals(SpotifyFetchError.FORMAT_CHANGED, error.reason)
     }
 
     @Test
-    fun `an empty share page trackList is reported as empty`() {
-        val html = "window.x = {\"trackList\":[]};"
+    fun `embed JSON without an entity or trackList means the format changed`() {
+        val noEntity = """<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>"""
+        val noTracks = """<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"name":"x"}}}}}}</script>"""
+        listOf(noEntity, noTracks).forEach { html ->
+            val error = assertThrows(SpotifyImportException::class.java) {
+                SpotifyPlaylistParser.parseEmbedPage(html, id)
+            }
+            assertEquals(SpotifyFetchError.FORMAT_CHANGED, error.reason)
+        }
+    }
 
+    @Test
+    fun `an empty embed trackList is reported as empty`() {
         val error = assertThrows(SpotifyImportException::class.java) {
-            SpotifyPlaylistParser.parseSharePage(html, id)
+            SpotifyPlaylistParser.parseEmbedPage(embedHtml(""), id)
         }
         assertEquals(SpotifyFetchError.EMPTY, error.reason)
     }
@@ -162,6 +178,9 @@ class SpotifyPlaylistParserTest {
         assertNull(SpotifyPlaylistParser.extractJsonArrayAfter("no marker here", "\"trackList\":"))
         assertNull(SpotifyPlaylistParser.extractJsonArrayAfter("\"trackList\": 5", "\"trackList\":"))
     }
+
+    private fun embedHtml(trackListBody: String) =
+        """<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"name":"P","trackList":[$trackListBody]}}}}}}</script>"""
 
     private fun sample(name: String): String =
         checkNotNull(javaClass.classLoader?.getResource("spotify/$name")) { "missing fixture $name" }

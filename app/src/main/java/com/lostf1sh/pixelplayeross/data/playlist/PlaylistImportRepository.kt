@@ -39,6 +39,7 @@ object ImportedPlaylistSources {
 enum class PlaylistImportError {
     INVALID_LINK,
     SPOTIFY_REFUSED,
+    SPOTIFY_FORMAT_CHANGED,
     SPOTIFY_NOT_FOUND,
     SPOTIFY_UNAVAILABLE,
     SPOTIFY_EMPTY,
@@ -70,6 +71,8 @@ data class PlaylistImportProgress(
     val misses: List<MissedTrack> = emptyList(),
     /** Spotify tracks past [PlaylistImportRepository.MAX_SPOTIFY_TRACKS] that were not searched. */
     val skippedBeyondLimit: Int = 0,
+    /** Spotify's embed page caps playlists at 100 tracks, so this one may be incomplete. */
+    val spotifyCapped: Boolean = false,
     val currentTrack: String? = null,
     val isRetrying: Boolean = false,
     val retryTotal: Int = 0,
@@ -141,7 +144,8 @@ class PlaylistImportRepository @Inject constructor(
             it.copy(
                 playlistTitle = spotify.name,
                 totalTracks = tracks.size,
-                skippedBeyondLimit = spotify.tracks.size - tracks.size
+                skippedBeyondLimit = spotify.tracks.size - tracks.size,
+                spotifyCapped = spotify.possiblyTruncated
             )
         }
 
@@ -320,6 +324,7 @@ class PlaylistImportRepository @Inject constructor(
 private fun SpotifyFetchError.toImportError(): PlaylistImportError = when (this) {
     SpotifyFetchError.INVALID_LINK -> PlaylistImportError.INVALID_LINK
     SpotifyFetchError.REFUSED -> PlaylistImportError.SPOTIFY_REFUSED
+    SpotifyFetchError.FORMAT_CHANGED -> PlaylistImportError.SPOTIFY_FORMAT_CHANGED
     SpotifyFetchError.NOT_FOUND -> PlaylistImportError.SPOTIFY_NOT_FOUND
     SpotifyFetchError.UNAVAILABLE -> PlaylistImportError.SPOTIFY_UNAVAILABLE
     SpotifyFetchError.EMPTY -> PlaylistImportError.SPOTIFY_EMPTY
