@@ -26,15 +26,18 @@
     <string name="playlist_import_skipped">Only the first %1$d tracks were imported; %2$d were skipped.</string>
     <string name="playlist_import_not_found_title">Not found on YouTube (%1$d)</string>
     <string name="playlist_import_not_found_more">…and %1$d more</string>
+    <string name="playlist_import_double_check_title">%1$d matches to double-check</string>
     <string name="playlist_import_retry_misses">Retry the tracks not found</string>
+    <string name="playlist_import_spotify_first_100">Spotify only shares the first 100 tracks of a playlist, so longer ones may be incomplete.</string>
     <string name="playlist_import_done">Done</string>
 
     <string name="playlist_import_failed">Import failed</string>
     <string name="playlist_import_back">Edit link</string>
     <string name="playlist_import_error_invalid_link">That is not a Spotify or YouTube playlist link.</string>
     <string name="playlist_import_error_spotify_refused">Spotify refused to share this playlist from this network right now. Try again later, or import the YouTube version of the playlist instead.</string>
+    <string name="playlist_import_error_spotify_format_changed">Spotify answered, but its page looks different than expected, so the playlist could not be read. An app update may be needed.</string>
     <string name="playlist_import_error_spotify_not_found">That Spotify playlist was not found, or it is private.</string>
-    <string name="playlist_import_error_spotify_unavailable">Could not reach Spotify. Check the connection and try again.</string>
+    <string name="playlist_import_error_spotify_unavailable">Could not reach Spotify (network error or Spotify is down). Check the connection and try again.</string>
     <string name="playlist_import_error_spotify_empty">That Spotify playlist has no tracks.</string>
     <string name="playlist_import_error_youtube_failed">Could not load that YouTube playlist.</string>
     <string name="playlist_import_error_no_matches">None of the tracks could be matched on YouTube.</string>

@@ -298,6 +298,13 @@ private fun ImportSucceeded(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+    if (snapshot.spotifyCapped) { // NEON:
+        Text(
+            text = stringResource(R.string.playlist_import_spotify_first_100),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     if (snapshot.skippedBeyondLimit > 0) {
         Text(
             text = stringResource(
@@ -339,6 +346,35 @@ private fun ImportSucceeded(
         }
         OutlinedButton(onClick = onRetryMisses, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.playlist_import_retry_misses))
+        }
+    }
+
+    if (snapshot.doubtful.isNotEmpty()) { // NEON:
+        Text(
+            text = stringResource(R.string.playlist_import_double_check_title, snapshot.doubtful.size),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            snapshot.doubtful.take(MAX_LISTED_MISSES).forEach { track ->
+                Text(
+                    text = listOf(track.title, track.artists.firstOrNull()).filterNotNull().joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (snapshot.doubtful.size > MAX_LISTED_MISSES) {
+                Text(
+                    text = stringResource(
+                        R.string.playlist_import_not_found_more,
+                        snapshot.doubtful.size - MAX_LISTED_MISSES
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 
@@ -449,6 +485,7 @@ private fun missLine(miss: MissedTrack): String {
 private fun errorMessageRes(error: PlaylistImportError?): Int = when (error) {
     PlaylistImportError.INVALID_LINK -> R.string.playlist_import_error_invalid_link
     PlaylistImportError.SPOTIFY_REFUSED -> R.string.playlist_import_error_spotify_refused
+    PlaylistImportError.SPOTIFY_FORMAT_CHANGED -> R.string.playlist_import_error_spotify_format_changed
     PlaylistImportError.SPOTIFY_NOT_FOUND -> R.string.playlist_import_error_spotify_not_found
     PlaylistImportError.SPOTIFY_UNAVAILABLE -> R.string.playlist_import_error_spotify_unavailable
     PlaylistImportError.SPOTIFY_EMPTY -> R.string.playlist_import_error_spotify_empty

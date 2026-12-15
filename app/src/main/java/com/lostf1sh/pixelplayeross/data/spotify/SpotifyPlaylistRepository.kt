@@ -16,12 +16,14 @@ import javax.inject.Singleton
  * from here.
  *
  * Two routes, tried in order:
- *  1. The Web API, using the anonymous token open.spotify.com hands a logged-out browser.
- *  2. The playlist's share page, whose embedded `trackList` survives when the token endpoint
- *     refuses this network. It has no paging, so it is only a fallback.
+ *  1. The embed page (`/embed/playlist/{id}`): its `__NEXT_DATA__` carries the playlist and up
+ *     to 100 tracks, no token needed.
+ *  2. The Web API with the anonymous web-player token. Spotify now refuses that token endpoint
+ *     (HTTP 403) from most networks, so it is only a quiet fallback and its failure is not logged
+ *     as an error.
  *
- * Failures are thrown as [SpotifyImportException] with a reason. A refused token is reported as
- * [SpotifyFetchError.REFUSED], not as a generic network error, so the UI can explain it.
+ * Failures are thrown as [SpotifyImportException] with a reason, so the UI can say whether
+ * Spotify refused us or its page format changed instead of a vague "could not reach Spotify".
  */
 @Singleton
 class SpotifyPlaylistRepository @Inject constructor(
@@ -32,15 +34,21 @@ class SpotifyPlaylistRepository @Inject constructor(
         val playlistId = SpotifyPlaylistParser.extractPlaylistId(linkOrId)
             ?: throw SpotifyImportException(SpotifyFetchError.INVALID_LINK, "Not a Spotify playlist link")
 
-        val apiFailure = try {
-            return@withContext guarded { fetchViaWebApi(playlistId) }
+        val embedFailure = try {
+            return@withContext guarded { fetchViaEmbedPage(playlistId) }
         } catch (e: SpotifyImportException) {
             e
         }
-        Timber.d(apiFailure, "Spotify Web API route failed for %s, trying the share page", playlistId)
-        // A playlist that does not exist will not exist on the share page either.
-        if (apiFailure.reason == SpotifyFetchError.NOT_FOUND) throw apiFailure
-        guarded { fetchViaSharePage(playlistId) }
+        Timber.w(embedFailure, "Spotify embed route failed for %s", playlistId)
+        // A playlist that does not exist will not exist on the Web API either.
+        if (embedFailure.reason == SpotifyFetchError.NOT_FOUND) throw embedFailure
+        try {
+            guarded { fetchViaWebApi(playlistId) }
+        } catch (e: SpotifyImportException) {
+            Timber.d("Spotify Web API fallback also failed: %s", e.message)
+            // The embed failure is the more telling one.
+            throw embedFailure
+        }
     }
 
     private fun fetchViaWebApi(playlistId: String): SpotifyPlaylist {
@@ -131,9 +139,9 @@ class SpotifyPlaylistRepository @Inject constructor(
         )
     }
 
-    private fun fetchViaSharePage(playlistId: String): SpotifyPlaylist {
+    private fun fetchViaEmbedPage(playlistId: String): SpotifyPlaylist {
         val request = Request.Builder()
-            .url("https://open.spotify.com/playlist/$playlistId")
+            .url("https://open.spotify.com/embed/playlist/$playlistId")
             .header("User-Agent", BROWSER_USER_AGENT)
             .header("Accept", "text/html,application/xhtml+xml")
             .build()
@@ -144,13 +152,13 @@ class SpotifyPlaylistRepository @Inject constructor(
                     SpotifyFetchError.NOT_FOUND, "Spotify playlist not found"
                 )
                 response.code == 401 || response.code == 403 || response.code == 429 ->
-                    throw refused("Spotify share page refused the request (HTTP ${response.code})")
+                    throw refused("Spotify embed page refused the request (HTTP ${response.code})")
                 else -> throw SpotifyImportException(
-                    SpotifyFetchError.UNAVAILABLE, "Spotify share page HTTP ${response.code}"
+                    SpotifyFetchError.UNAVAILABLE, "Spotify embed page HTTP ${response.code}"
                 )
             }
         }
-        return SpotifyPlaylistParser.parseSharePage(html, playlistId)
+        return SpotifyPlaylistParser.parseEmbedPage(html, playlistId)
     }
 
     /** Turns transport and JSON errors into [SpotifyFetchError.UNAVAILABLE]; typed errors pass. */
@@ -172,6 +180,6 @@ class SpotifyPlaylistRepository @Inject constructor(
             "https://open.spotify.com/get_access_token?reason=transport=product"
         )
         private const val BROWSER_USER_AGENT =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Mobile Safari/537.36"
     }
 }
