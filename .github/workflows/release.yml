@@ -1,0 +1,143 @@
+name: Release
+
+# Builds signed release APKs (universal and arm64-v8a) and publishes them.
+# - Push a tag matching v* (for example v0.8.0): builds, attaches the APKs to a
+#   GitHub release for that tag.
+# - Run by hand (workflow_dispatch): builds the same signed APKs and uploads them as
+#   workflow artifacts only. No GitHub release is created.
+# Setup and secret names: docs/NEON_RELEASE.md.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -eu
+          version=$(sed -n 's/^APP_VERSION_NAME=//p' gradle.properties | tr -d '\r')
+          if [ -z "$version" ]; then
+            echo "::error::APP_VERSION_NAME is missing from gradle.properties"
+            exit 1
+          fi
+          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $REF_NAME does not match APP_VERSION_NAME=$version in gradle.properties"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # The ubuntu runner image already ships the Android SDK with accepted
+      # licenses (see build-apk.yml), so no SDK setup action is needed.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Write signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -eu
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::Secret KEYSTORE_BASE64 is not set"; exit 1; }
+          [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error::Secret KEYSTORE_PASSWORD is not set"; exit 1; }
+          [ -n "$KEY_ALIAS" ] || { echo "::error::Secret KEY_ALIAS is not set"; exit 1; }
+          [ -n "$KEY_PASSWORD" ] || { echo "::error::Secret KEY_PASSWORD is not set"; exit 1; }
+
+          keystore="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+
+          # java.util.Properties treats \ : = # ! as special, so escape them in values.
+          escape() { printf '%s' "$1" | sed -e 's/[\\:=#!]/\\&/g' -e 's/^ /\\ /'; }
+          {
+            echo "storeFile=$(escape "$keystore")"
+            echo "storePassword=$(escape "$KEYSTORE_PASSWORD")"
+            echo "keyAlias=$(escape "$KEY_ALIAS")"
+            echo "keyPassword=$(escape "$KEY_PASSWORD")"
+          } > keystore.properties
+
+      # Universal APK: ABI splits off, so one app-release.apk carries every ABI.
+      - name: Build universal release APK
+        run: ./gradlew :app:assembleRelease --console=plain -Ppixelplayer.enableAbiSplits=false
+
+      - name: Collect universal APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -eu
+          mkdir -p release-apks
+          cp app/build/outputs/apk/release/app-release.apk "release-apks/NeonPlayer-${VERSION}-universal.apk"
+
+      # arm64 APK: ABI splits on. The split build also makes armeabi-v7a; only arm64 is published.
+      - name: Build arm64 release APK
+        run: ./gradlew :app:assembleRelease --console=plain -Ppixelplayer.enableAbiSplits=true
+
+      - name: Collect arm64 APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -eu
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*arm64-v8a*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Expected one arm64-v8a APK, found ${#apks[@]}"
+            exit 1
+          fi
+          cp "${apks[0]}" "release-apks/NeonPlayer-${VERSION}-arm64-v8a.apk"
+
+      - name: Verify APK signatures
+        run: |
+          set -eu
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          for apk in release-apks/*.apk; do
+            echo "== $apk"
+            "$apksigner" verify --verbose "$apk"
+          done
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" keystore.properties
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: neonplayer-release-apks
+          path: release-apks/*.apk
+          if-no-files-found: error
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          gh release create "$TAG" release-apks/*.apk \
+            --verify-tag \
+            --title "NeonPlayer $TAG" \
+            --generate-notes

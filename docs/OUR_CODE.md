@@ -1,0 +1,140 @@
+# What is ours, and what we edit upstream
+
+NeonPlayer is a fork of PixelPlayerOSS. This file lists every path that differs from the
+upstream base `1664e8e63` (2026-11-21): the files and folders that are ours, and the upstream
+files we edit. Check it before every upstream merge (see [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md)).
+The rules for adding code are in [`CONTRIBUTING-additive.md`](CONTRIBUTING-additive.md).
+
+Regenerate the list from git at any time:
+
+```sh
+git diff --name-status 1664e8e63 HEAD                 # every changed path
+git diff --numstat 1664e8e63 HEAD -- '*.kt'           # lines changed per Kotlin file
+git grep -n "NEON:"                                   # hook lines already marked
+```
+
+Abbreviations: `pp/` is `app/src/main/java/com/lostf1sh/pixelplayeross/`, and `test/` is
+`app/src/test/java/com/lostf1sh/pixelplayeross/`. "Lines" is added+removed at `1664e8e63..HEAD`.
+
+## 1. Ours: new files and folders
+
+Upstream cannot conflict with these, so they are the safest place for new work.
+
+| Path | Why |
+| --- | --- |
+| `pp/data/youtube/` | YouTube Music client (InnerTube and NewPipeExtractor), search, playlist cache, stream proxy, and the download resolver. |
+| `pp/presentation/youtube/` | YouTube dashboard and YouTube playlist screens with their ViewModels. |
+| `pp/data/offline/OfflineAutoSaveManager.kt` | Keeps the songs a listener plays or favourites offline on their own, and trims the auto-saved ones. |
+| `pp/data/offline/OfflineTrackOrigin.kt` | Enum (`USER`, `FAVORITE`, `RECENT`) for why an offline file exists. `USER` files are never deleted automatically. |
+| `pp/data/model/SongSource.kt` | Source enum (local, YouTube, Navidrome, Jellyfin) behind the source badge. |
+| `pp/data/database/CloudSongEntities.kt` | Builds the artist and album parent rows that a streamed YouTube song needs (foreign keys). |
+| `pp/data/audio/Mp4MetadataWriter.kt` | Writes song tags into downloaded YouTube MP4/M4A files. |
+| `pp/presentation/screens/LibraryHistoryTab.kt` | The Library History tab (playback history, newest first). |
+| `pp/presentation/components/SourceBadge.kt` | Small badge showing where a song came from. |
+| `pp/presentation/components/PlaylistStackCover.kt` | Playlist row cover built from the covers of its tracks. |
+| `app/src/main/res/values/strings_library_history.xml` | Strings for the History tab. |
+| `app/schemas/com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase/7.json` | Room schema export for database version 7 (ours; upstream is on 6). |
+| `app/src/main/res/mipmap-*/ic_launcher*.png` | NeonPlayer launcher icons. They replace the upstream `.webp` files, which are deleted (see section 2). |
+| `docs/UPSTREAM_SYNC.md`, `docs/OUR_CODE.md`, `docs/CONTRIBUTING-additive.md` | Our sync procedure, this inventory, and the additive-only rules. |
+| `scripts/sync-upstream.sh` | Local script that fetches upstream, prints incoming commits and hot files, and merges onto a dated branch. |
+| `.github/workflows/build-apk.yml` | Debug APK build on push and pull request. Needs no upstream secrets. |
+| `.github/workflows/upstream-sync.yml` | Weekly merge of upstream into a `sync/upstream` pull request. |
+| `test/data/youtube/` (3 files) and `test/presentation/youtube/` (2 files) | Unit tests for our YouTube code. |
+| New test files in upstream test folders: `test/data/audio/Mp4MetadataWriterTest.kt`, `test/data/database/CloudSongEntitiesTest.kt`, `test/data/database/SongEntitySourceTypeTest.kt`, `test/data/offline/CloudOfflineRepositoryTrimTest.kt`, `test/data/offline/OfflineAutoSaveManagerTest.kt`, `test/data/worker/CloudDownloadRetryTest.kt`, `test/data/worker/ContentRangeTest.kt`, `test/presentation/screens/SongStreamLoadingTest.kt`, `test/presentation/viewmodel/PlaylistCoversMemoryTest.kt` | Tests for the code above. They sit in upstream folders, but the files are new, so they cannot conflict. |
+
+## 2. Upstream files we edit
+
+These exist upstream and we change them. Keep each change to a hook where possible. "Hot"
+marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict is expected there.
+
+### Kotlin source
+
+| File (under `pp/`) | Lines | Why |
+| --- | --- | --- |
+| `data/stream/CloudStreamProxy.kt` | 414 | Shared proxy for cloud schemes. We reworked response streaming for our YouTube path and added retries for stalled googlevideo chunks. Heavy edit. |
+| `data/stream/CloudStreamSecurity.kt` | 4 | Lets the `youtube://` scheme through the security check. |
+| `data/worker/CloudTrackDownloadWorker.kt` | 375 | Background download worker. We added YouTube downloads and retry handling. Heavy edit. |
+| `data/offline/CloudOfflineRepository.kt` | 163 | Offline store. We added YouTube downloads, origin tags and trimming. Heavy edit. |
+| `data/service/player/DualPlayerEngine.kt` | 38 | Player engine. Adds the `youtube://` scheme, warm-up and inline re-resolve on cache miss. |
+| `data/repository/MusicRepositoryImpl.kt` | 48 | Merges YouTube results into library search and stores streamed songs as library rows. |
+| `data/repository/MusicRepository.kt` | 7 | Interface methods for the YouTube and history calls above. |
+| `data/repository/LyricsRepositoryImpl.kt` | 10 | Skips embedded-tag reads for proxied schemes, which otherwise fail on the URI. |
+| `data/preferences/UserPreferencesRepository.kt` | 56 | Preferences for auto-save offline and YouTube settings. |
+| `data/model/Song.kt` | 6 | Adds the source field used by the badge and by the YouTube rows. |
+| `data/model/SearchResultItem.kt` | 7 | Adds a YouTube song and playlist result type. |
+| `data/model/LibraryTabId.kt` | 3 | Adds the History tab id. |
+| `data/database/SongEntity.kt` | 9 | Adds the source type column. |
+| `data/database/NavidromeSongEntity.kt` | 4 | Source type mapping for Navidrome rows. |
+| `data/database/JellyfinSongEntity.kt` | 4 | Source type mapping for Jellyfin rows. |
+| `data/database/OfflineTrackEntity.kt` | 5 | Adds the origin column for offline tracks. |
+| `data/database/MusicDao.kt` | 9 | Queries for History and YouTube rows. **Hot** (Room). |
+| `data/database/Migrations.kt` | 13 | Room migration 6 to 7. **Hot** (Room). |
+| `data/database/PixelPlayerDatabase.kt` | 2 | Room version 6 to 7. **Hot** (Room). Upstream is on 6; never lower it on a merge. |
+| `data/jellyfin/JellyfinStreamProxy.kt` | 2 | `upstreamHeaders` now takes the song id, because the shared proxy signature changed for our YouTube path. |
+| `di/AppModule.kt` | 8 | Hilt bindings for our YouTube classes. |
+| `PixelPlayerApplication.kt` | 7 | Starts the YouTube stream proxy at app startup, so the first tap pays only for resolution. |
+| `presentation/navigation/AppNavigation.kt` | 49 | YouTube routes. **Hot.** |
+| `presentation/navigation/Screen.kt` | 5 | Route objects for the YouTube screens and History. **Hot.** |
+| `presentation/screens/AccountsScreen.kt` | 38 | Adds the YouTube Music card that opens the dashboard. |
+| `presentation/screens/AboutScreen.kt` | 13 | NeonPlayer attribution and links. **Hot.** |
+| `presentation/screens/LibraryScreen.kt` | 16 | Adds the History tab to the library. |
+| `presentation/screens/LibrarySongsTab.kt` | 6 | Prefetches the top visible rows, so a YouTube tap starts playing sooner. |
+| `presentation/screens/LibraryEmptyState.kt` | 6 | Empty state for the History tab. |
+| `presentation/screens/LibraryPlaybackAwareSongItem.kt` | 69 | Library row: loading indicator and source badge. |
+| `presentation/screens/SearchScreen.kt` | 190 | Shows YouTube songs and playlists in search results. Heavy edit. |
+| `presentation/screens/CloudDownloadsScreen.kt` | 164 | Shows YouTube downloads in the downloads screen. Heavy edit. |
+| `presentation/viewmodel/PlayerViewModel.kt` | 179 | Plays YouTube tracks and queues YouTube playlists. Heavy edit. |
+| `presentation/viewmodel/SearchStateHolder.kt` | 87 | Search state for YouTube results and their loading and error states. |
+| `presentation/viewmodel/CloudDownloadsViewModel.kt` | 38 | Feeds YouTube downloads to the downloads screen. |
+| `presentation/viewmodel/ConnectivityStateHolder.kt` | 30 | Drops the `NET_CAPABILITY_VALIDATED` requirement, so captive-portal and VPN users count as online. |
+| `presentation/viewmodel/ListeningStatsTracker.kt` | 6 | Passes each track the listener sat through to `OfflineAutoSaveManager`, which drives keep-offline. |
+| `presentation/viewmodel/StablePlayerState.kt` | 1 | Adds `currentPlaylistId` to the player state. |
+| `presentation/components/PlaylistContainer.kt` | 29 | Playlist rows use the bundle cover (`PlaylistStackCover`). |
+| `presentation/components/subcomps/EnhancedSongListItem.kt` | 49 | Song row: loading indicator and source badge. |
+| `presentation/components/UnifiedPlayerSheetLayers.kt` | 1 | Passes `isBuffering` into the player sheet, for the loading indicator. |
+| `presentation/components/UnifiedPlayerSheetShared.kt` | 5 | Hook for the loading indicator in the player sheet. |
+
+### Tests (upstream files we edit)
+
+| File (under `test/`) | Lines | Why |
+| --- | --- | --- |
+| `data/repository/MusicRepositoryImplTest.kt` | 48 | Covers the YouTube search merge. |
+| `data/offline/CloudOfflineRepositoryTest.kt` | 52 | Covers YouTube downloads in the offline store. |
+| `presentation/components/PlayerSheetSemanticsTest.kt` | 10 | Follows the player-sheet hook changes. |
+| `presentation/viewmodel/CloudDownloadsViewModelTest.kt` | 8 | Follows the downloads ViewModel changes. |
+| `presentation/viewmodel/ListeningStatsTrackerTest.kt` | 8 | Follows the stats tracker change. |
+| `presentation/viewmodel/PlayerViewModelTest.kt` | 8 | Follows the player ViewModel change. |
+| `presentation/viewmodel/SearchStateHolderTest.kt` | 87 | Covers the search state changes. |
+| `presentation/viewmodel/SharedStateHolderHandoverTest.kt` | 14 | Follows the shared state changes. |
+
+### Resources, build and configuration
+
+| File | Lines | Why |
+| --- | --- | --- |
+| `app/src/main/res/values*/strings*.xml` (every locale) | 108 files | Strings for the YouTube and History screens, and a few renamed keys. The non-English files are touched only for these keys. |
+| `app/src/main/res/xml/shortcuts.xml` | 6 | NeonPlayer shortcut labels (branding). |
+| `app/src/debug/res/values/strings.xml` | 2 | Debug app name (branding). |
+| `app/build.gradle.kts` | 7 | Application id `com.theveloper.pixelplay` and namespace for NeonPlayer. **Hot.** |
+| `app/proguard-rules.pro` | 12 | Keep rules for NewPipeExtractor, InnerTube protobuf fields and Rhino's java.beans references. |
+| `gradle.properties` | 4 | `APP_VERSION_NAME` and `APP_VERSION_CODE` for NeonPlayer. **Hot.** |
+| `gradle/libs.versions.toml` | 2 | Pins NewPipeExtractor to `v0.26.5` (the SABR workaround). **Hot.** Read `UPSTREAM_SYNC.md` before taking a newer version. |
+| `settings.gradle.kts` | 1 | Repository filter for the `com.github.TeamNewPipe` group (JitPack). |
+| `.gitignore` | 3 | Ignores the local `/sdk/` tooling checkout, which holds cookies. |
+| `README.md` | 252 | Rewritten for NeonPlayer: feature table, upstream relationship, build steps. |
+| `CHANGELOG.md` | 19 | NeonPlayer entries under `[Unreleased]`. PixelPlayerOSS entries are kept unchanged below them. |
+| `.github/workflows/alpha-release.yml`, `claude.yml`, `gitlab-mirror.yml`, `nightly-apk.yml`, `pr-build.yml` | deleted | Upstream workflows that need upstream secrets (Play, GitLab mirror, release keystore). A merge that re-adds them must delete them again. |
+| `app/src/main/res/mipmap-*/ic_launcher*.webp` | deleted | Replaced by the NeonPlayer `.png` launcher icons in section 1. |
+
+## 3. Not on this branch yet: playlist import
+
+Per `TODO.md`, the Spotify playlist import was uncommitted on the main checkout when this file
+was written, so it does not appear in the diff above. When it is committed, add it here:
+
+- Ours: `pp/data/spotify/SpotifyPlaylistRepository.kt` and the import repository (`PlaylistImportRepository.kt`), which would live in a new `pp/data/playlist/` folder.
+- Upstream files it touches (per `TODO.md`, to be moved out into our own files): `LibraryScreen.kt`, `PlayerViewModel.kt`, `PlaylistViewModel.kt`, `PlaylistCreationDialogs.kt`, `SongPickerBottomSheet.kt`.
+
+## 4. Hook markers
+
+The hook lines in section 2 are not yet marked with `// NEON:`. Marking them is a follow-up
+task: once it is done, `git grep -n "NEON:"` lists every hook, and a conflict on a marked line is
+easy to find.
