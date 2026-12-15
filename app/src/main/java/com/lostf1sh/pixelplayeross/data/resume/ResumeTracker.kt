@@ -21,7 +21,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class ResumeTracker @Inject constructor(
-    private val dao: SongResumeDao
+    private val dao: SongResumeDao,
+    private val discord: com.lostf1sh.pixelplayeross.data.discord.DiscordPresenceController
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var saveJob: Job? = null
@@ -30,6 +31,7 @@ class ResumeTracker @Inject constructor(
     private fun canSave() = NeonSettings.rememberPosition.value && IncognitoGate.canRecord()
 
     fun onIsPlayingChanged(isPlaying: Boolean, player: Player) {
+        discord.onPlayerState(player) // NEON: Discord presence rides the same player hooks
         saveJob?.cancel()
         saveJob = null
         if (!isPlaying) {
@@ -54,6 +56,7 @@ class ResumeTracker @Inject constructor(
         val previous = lastMediaId
         val current = mediaItem?.mediaId?.takeIf { it.isNotBlank() }
         lastMediaId = current
+        discord.onPlayerState(player) // NEON: Discord presence
         // A song that played to its end starts from the top next time.
         if (previous != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
             scope.launch { runCatching { dao.delete(previous) } }

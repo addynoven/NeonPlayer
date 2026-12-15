@@ -94,6 +94,20 @@
             android:theme="@style/Theme.PixelPlayer"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- NEON: Discord sign-in redirect (neonplayer-auth://discord/callback) -->
+        <activity
+            android:name=".data.discord.DiscordAuthCallbackActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="neonplayer-auth" android:host="discord" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".ExternalPlayerActivity"

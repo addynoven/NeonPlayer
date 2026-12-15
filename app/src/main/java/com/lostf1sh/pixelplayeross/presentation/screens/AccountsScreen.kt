@@ -228,6 +228,8 @@ fun AccountsScreen(
                 YouTubeMusicCard(onOpen = onOpenYouTubeDashboard)
             }
 
+            item { com.lostf1sh.pixelplayeross.presentation.neon.NeonScrobbleAccountsCard() } // NEON: Last.fm + Discord
+
             if (uiState.connectedAccounts.isNotEmpty()) {
                 item {
                     Text(

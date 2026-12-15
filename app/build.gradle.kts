@@ -17,6 +17,15 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// NEON: Last.fm and Discord keys. Read from gradle.properties, local.properties or the environment; empty by default (docs/LASTFM_DISCORD_SETUP.md).
+val neonLocalProperties = Properties().apply {
+    val propFile = rootProject.file("local.properties")
+    if (propFile.exists()) propFile.inputStream().use { load(it) }
+}
+fun neonKey(name: String): String =
+    ((project.findProperty(name) as? String) ?: neonLocalProperties.getProperty(name) ?: System.getenv(name) ?: "")
+        .trim().replace("\\", "").replace("\"", "")
+
 val releaseSigningStoreFile = rootProject.file(
     keystoreProperties.getProperty("storeFile") ?: "vz-pixelplay.jks"
 )
@@ -85,6 +94,10 @@ android {
         versionName = (project.findProperty("APP_VERSION_NAME") as? String) ?: "0.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "LASTFM_API_KEY", "\"${neonKey("LASTFM_API_KEY")}\"") // NEON
+        buildConfigField("String", "LASTFM_SECRET", "\"${neonKey("LASTFM_SECRET")}\"") // NEON
+        buildConfigField("String", "DISCORD_APP_ID", "\"${neonKey("DISCORD_APP_ID")}\"") // NEON
     }
 
     signingConfigs {
