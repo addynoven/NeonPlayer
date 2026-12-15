@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neon_home_mode_online">YouTube Music</string>
+    <string name="neon_home_mode_library">Library</string>
+    <string name="neon_home_refresh">Refresh</string>
+    <string name="neon_home_back">Back</string>
+    <string name="neon_home_retry">Retry</string>
+    <string name="neon_home_load_failed">Could not load YouTube Music Home</string>
+    <string name="neon_home_load_failed_hint">Check your connection, or switch to your Library.</string>
+    <string name="neon_home_open_library">Open Library</string>
+    <string name="neon_home_quick_picks">Quick picks</string>
+    <string name="neon_home_keep_listening">Keep listening</string>
+    <string name="neon_home_forgotten_favorites">Forgotten favorites</string>
+    <string name="neon_home_similar_to">Similar to %1$s</string>
+    <string name="neon_home_new_releases">New releases</string>
+    <string name="neon_home_charts">Charts</string>
+    <string name="neon_home_album_charts">Album charts</string>
+    <string name="neon_home_community_playlists">Community playlists</string>
+    <string name="neon_home_moods_genres">Moods and genres</string>
+    <string name="neon_home_play">Play</string>
+    <string name="neon_home_more">More</string>
+    <string name="neon_home_songs_count">%1$d songs</string>
+    <string name="neon_home_subscribers">%1$s</string>
+    <string name="neon_home_queue_quick_picks">Quick picks</string>
+    <string name="neon_home_page_failed">Could not load this page</string>
+</resources>
