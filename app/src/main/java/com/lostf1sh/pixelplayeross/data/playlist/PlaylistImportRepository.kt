@@ -288,18 +288,24 @@ class PlaylistImportRepository @Inject constructor(
                 failedSearches++
                 continue
             }
-            val checked = candidates.take(limit)
-            var match: Song? = null
-            for (song in checked) {
-                val why = SpotifyTrackMatcher.rejection(track, song.title, "${song.artist} ${song.displayArtist}")
-                Timber.d(
-                    "Spotify match '%s' | %s | q='%s' candidate '%s' / '%s': %s",
-                    track.title, track.artists.joinToString(), query, song.title, song.artist, why ?: "ACCEPTED"
+            // Score every candidate; the best one at or above the threshold wins (ties keep search order).
+            var best: Pair<Song, SpotifyTrackMatcher.MatchScore>? = null
+            for (song in candidates.take(limit)) {
+                val score = SpotifyTrackMatcher.score(
+                    track, song.title, "${song.artist} ${song.displayArtist}", song.duration
                 )
-                if (why == null) { match = song; break }
+                Timber.d(
+                    "Spotify match '%s' | %s | q='%s' candidate '%s' / '%s': %s %s",
+                    track.title, track.artists.joinToString(), query, song.title, song.artist,
+                    if (score.accepted) "OK" else "no", score.breakdown
+                )
+                if (score.accepted && (best == null || score.total > best.second.total)) best = song to score
             }
-            Timber.d("Spotify match '%s': q='%s' %d results, %s", track.title, query, candidates.size, if (match != null) "matched" else "none accepted")
-            if (match != null) return TrackResult.Matched(track, match)
+            Timber.d(
+                "Spotify match '%s': q='%s' %d results, %s", track.title, query, candidates.size,
+                best?.let { "best '${it.first.title}' (${it.second.total})" } ?: "none accepted"
+            )
+            best?.let { return TrackResult.Matched(track, it.first) }
         }
         // Only blame the search when every query failed; otherwise YouTube answered and had nothing.
         return TrackResult.Missed(

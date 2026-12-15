@@ -4,24 +4,27 @@ import com.lostf1sh.pixelplayeross.data.spotify.SpotifyPlaylistTrack
 import java.util.Locale
 
 /**
- * Decides whether a YouTube search result is the same recording as a Spotify track.
+ * Scores a YouTube search result against a Spotify track; the caller takes the best score at or
+ * above [ACCEPT_SCORE] instead of hard accepting or rejecting on one string rule.
  *
- * The rule is deliberately strict. A wrong match is worse than a gap in the playlist, so
- * anything doubtful is rejected and counted as not found:
- *  - the titles must agree (Dice similarity over word tokens, at least 0.7) once the track's own
- *    artist names ("Ed Sheeran - Perfect") and tags like (feat. X), "- Remastered 2011" and
- *    "Official Video" are stripped from both sides;
- *  - a variant the Spotify title does not name (remix, cover, live, karaoke, slowed …) is rejected;
- *  - one of the track's artists must be named in the result's title ("Artist - Song"), or appear
- *    in (or loosely match, "MILEY" for "Miley Cyrus") its channel or artist text;
- *  - a track with no artist metadata only matches an exact normalized title.
+ * Signals, strongest first:
+ *  - duration: within ~3 s of Spotify's is a big bonus, beyond ~10 s a penalty;
+ *  - title similarity (Dice over word tokens) after stripping artist names, feat/with credits,
+ *    `- From "..."`, (Explicit Ver.), remaster tags, Official Video/Lyrics noise, punctuation,
+ *    and mapping `&` to `and`;
+ *  - artist: named in the title ("Artist - Song") or in the channel (Topic/VEVO count extra);
+ *  - variant words (live, remix, karaoke, cover, sped up …) the Spotify title lacks are a heavy
+ *    penalty.
+ * A loose title (0.5-0.7) is only accepted when the duration matches closely; with a close
+ * duration and a good title, a missing artist is forgiven.
  */
 object SpotifyTrackMatcher {
 
     /** Words that name a different recording. Rejected unless the Spotify title has them too. */
     private val VARIANT_WORDS = setOf(
         "remix", "cover", "karaoke", "instrumental", "acoustic", "live", "slowed", "reverb",
-        "nightcore", "sped", "8d", "edit", "extended", "tribute", "bootleg", "mix"
+        "nightcore", "sped", "speed", "8d", "edit", "extended", "tribute", "bootleg", "mix",
+        "sessions", "session", "unplugged", "demo", "mashup"
     )
 
     /** Parenthesized or bracketed YouTube decorations that carry no recording information. */
@@ -36,6 +39,10 @@ object SpotifyTrackMatcher {
     private val REMASTER_SUFFIX = Regex("\\s-\\s[^-]*remaster(ed)?[^-]*$")
     /** Unbracketed trailing "Official Video", "Lyrics", "HD". */
     private val TRAILING_NOISE = Regex("(\\s(official|music|video|audio|lyrics?|visualizer|hd|hq|mv))+$")
+    /** `- From "Black Panther: The Album"` style Spotify suffix. */
+    private val FROM_SUFFIX = Regex("\\s-\\s*from\\s.*$")
+    /** "(Explicit Ver.)", "[Clean Version]", "(Explicit)". */
+    private val EXPLICIT_TAG = Regex("[(\\[]\\s*(explicit|clean)(\\s+(ver\\.?|version))?\\s*[)\\]]")
     private val NON_TEXT = Regex("[^\\p{L}\\p{Nd} ]")
     private val SPACES = Regex("\\s+")
 
@@ -56,23 +63,68 @@ object SpotifyTrackMatcher {
     fun dashedQuery(track: SpotifyPlaylistTrack): String =
         listOfNotNull(track.artists.firstOrNull(), track.title).joinToString(" - ").trim()
 
-    fun accepts(track: SpotifyPlaylistTrack, candidateTitle: String, candidateArtistText: String): Boolean =
-        rejection(track, candidateTitle, candidateArtistText) == null
+    /** Result of scoring one candidate; [breakdown] is what the debug log prints. */
+    data class MatchScore(val total: Int, val accepted: Boolean, val breakdown: String)
 
-    /** Why a candidate is not the track, or null when it is. Used for the import debug log. */
-    fun rejection(track: SpotifyPlaylistTrack, candidateTitle: String, candidateArtistText: String): String? {
+    fun accepts(
+        track: SpotifyPlaylistTrack,
+        candidateTitle: String,
+        candidateArtistText: String,
+        candidateDurationMs: Long = 0L
+    ): Boolean = score(track, candidateTitle, candidateArtistText, candidateDurationMs).accepted
+
+    /** Null when the candidate scores as a match, otherwise the score breakdown (for logs and tests). */
+    fun rejection(
+        track: SpotifyPlaylistTrack,
+        candidateTitle: String,
+        candidateArtistText: String,
+        candidateDurationMs: Long = 0L
+    ): String? = score(track, candidateTitle, candidateArtistText, candidateDurationMs)
+        .takeIf { !it.accepted }?.breakdown
+
+    fun score(
+        track: SpotifyPlaylistTrack,
+        candidateTitle: String,
+        candidateArtistText: String,
+        candidateDurationMs: Long = 0L
+    ): MatchScore {
         val expected = normalize(track.title)
         val normalizedCandidate = normalize(candidateTitle)
-        val candidate = stripArtists(normalizedCandidate, track.artists)
-        // "Miley Cyrus - Flowers" already names the artist, whatever channel uploaded it.
-        val titleNamesArtist = candidate != normalizedCandidate
-        if (expected.isEmpty() || candidate.isEmpty()) return "blank title"
+        val candidate = stripArtists(normalizedCandidate, track.artists, expected)
+        if (expected.isEmpty() || candidate.isEmpty()) return MatchScore(0, false, "blank title")
 
-        if (track.artists.isEmpty()) return if (expected == candidate) null else "no artist, titles differ"
-        if (!titlesAgree(expected, candidate)) return "title mismatch ('$expected' vs '$candidate')"
-        if (hasUnnamedVariant(expected, candidate)) return "unnamed variant in '$candidate'"
-        if (!titleNamesArtist && !artistAgrees(track.artists, candidateArtistText)) return "artist mismatch ('$candidateArtistText')"
-        return null
+        val similarity = titleSimilarity(expected, candidate)
+        val namesArtist = candidate != normalizedCandidate
+        val channelAgrees = artistAgrees(track.artists, candidateArtistText)
+        val artistKnown = namesArtist || channelAgrees
+        val topic = channelAgrees && isAutoGeneratedChannel(candidateArtistText)
+        val variant = hasUnnamedVariant(expected, candidate)
+        val durationDiff = durationDiffMs(track.durationMs, candidateDurationMs)
+
+        var total = (similarity * TITLE_POINTS).toInt()
+        val parts = StringBuilder("title=%.2f".format(Locale.ROOT, similarity))
+        when {
+            durationDiff == null -> parts.append(" dur=?")
+            durationDiff <= CLOSE_MS -> { total += 40; parts.append(" dur=+40(${durationDiff / 1000.0}s)") }
+            durationDiff <= NEAR_MS -> { total += 15; parts.append(" dur=+15(${durationDiff / 1000.0}s)") }
+            durationDiff <= FAR_MS -> { total -= 25; parts.append(" dur=-25(${durationDiff / 1000.0}s)") }
+            else -> { total -= 40; parts.append(" dur=-40(${durationDiff / 1000.0}s)") }
+        }
+        if (artistKnown) { total += ARTIST_POINTS; parts.append(" artist=+$ARTIST_POINTS") } else parts.append(" artist=none")
+        if (topic) { total += 10; parts.append(" topic=+10") }
+        if (variant) { total -= 60; parts.append(" variant=-60") }
+        parts.append(" total=$total")
+
+        val durationClose = durationDiff != null && durationDiff <= CLOSE_MS
+        val accepted = when {
+            similarity < MIN_LOOSE_SIMILARITY -> false
+            // A looser title needs the duration to vouch for it.
+            similarity < MIN_TITLE_SIMILARITY && !durationClose -> false
+            // No Spotify artist to compare: only an exact title will do.
+            track.artists.isEmpty() -> expected == candidate && !variant && (durationDiff == null || durationDiff <= FAR_MS)
+            else -> total >= ACCEPT_SCORE
+        }
+        return MatchScore(total, accepted, parts.toString())
     }
 
     /** Lowercases, drops YouTube decorations, guest credits and punctuation, collapses spaces. */
@@ -81,6 +133,9 @@ object SpotifyTrackMatcher {
         .replace(DECORATION, " ")
         .replace(GUEST_BRACKET, " ")
         .replace(REMASTER_SUFFIX, "")
+        .replace(FROM_SUFFIX, "")
+        .replace(EXPLICIT_TAG, " ")
+        .replace("&", " and ")
         .replace(GUEST_TAIL, "")
         .replace(NON_TEXT, " ")
         .replace(SPACES, " ")
@@ -88,27 +143,42 @@ object SpotifyTrackMatcher {
         .replace(TRAILING_NOISE, "")
         .trim()
 
-    /** "ed sheeran perfect" -> "perfect": YouTube uploads often prefix or suffix the artist. */
-    private fun stripArtists(candidate: String, artists: List<String>): String {
+    /**
+     * "ed sheeran perfect" -> "perfect": YouTube uploads name the artist in the title. Each artist
+     * is removed once as a whole phrase; if the Spotify title itself contains the name ("Killer
+     * Queen"), only a leading occurrence is removed.
+     */
+    private fun stripArtists(candidate: String, artists: List<String>, expected: String): String {
         var result = candidate
         for (artist in artists) {
             val name = normalize(artist)
             if (name.isEmpty()) continue
-            val prefixed = result.removePrefix("$name ")
-            if (prefixed != result && prefixed.isNotBlank()) { result = prefixed; continue }
-            val suffixed = result.removeSuffix(" $name")
-            if (suffixed != result && suffixed.isNotBlank()) result = suffixed
+            val inTitle = " $expected ".contains(" $name ")
+            val padded = " $result "
+            val at = padded.indexOf(" $name ")
+            if (at < 0) continue
+            if (inTitle && at != 0) continue
+            val removed = (padded.substring(0, at) + " " + padded.substring(at + name.length + 2))
+                .replace(SPACES, " ").trim()
+            if (removed.isNotBlank()) result = removed
         }
         return result
     }
 
-    private fun titlesAgree(expected: String, candidate: String): Boolean {
-        if (expected == candidate) return true
+    private fun isAutoGeneratedChannel(channel: String): Boolean {
+        val text = channel.lowercase(Locale.ROOT)
+        return text.contains("topic") || text.contains("vevo")
+    }
+
+    private fun durationDiffMs(spotifyMs: Long, candidateMs: Long): Long? =
+        if (spotifyMs <= 0L || candidateMs <= 0L) null else kotlin.math.abs(spotifyMs - candidateMs)
+
+    private fun titleSimilarity(expected: String, candidate: String): Float {
+        if (expected == candidate) return 1f
         val expectedTokens = expected.split(' ').toSet()
         val candidateTokens = candidate.split(' ').toSet()
         val common = expectedTokens.intersect(candidateTokens).size
-        val dice = 2f * common / (expectedTokens.size + candidateTokens.size)
-        return dice >= MIN_TITLE_SIMILARITY
+        return 2f * common / (expectedTokens.size + candidateTokens.size)
     }
 
     private fun hasUnnamedVariant(expected: String, candidate: String): Boolean {
@@ -144,5 +214,13 @@ object SpotifyTrackMatcher {
     }
 
     private const val MIN_TITLE_SIMILARITY = 0.7f
+    private const val MIN_LOOSE_SIMILARITY = 0.5f
+    private const val TITLE_POINTS = 50
+    private const val ARTIST_POINTS = 30
+    private const val CLOSE_MS = 3_000L
+    private const val NEAR_MS = 10_000L
+    private const val FAR_MS = 30_000L
+    /** Minimum [MatchScore.total] for a candidate to count as the track. */
+    const val ACCEPT_SCORE = 60
     private const val COMPACT_ARTIST_MIN = 4
 }

@@ -150,7 +150,7 @@ class SpotifyTrackMatcherTest {
     @Test
     fun `rejection explains why a candidate is turned down`() {
         val reason = SpotifyTrackMatcher.rejection(shapeOfYou, "Shape of You", "Some Cover Band")
-        assertTrue(reason!!.startsWith("artist mismatch"))
+        assertTrue(reason!!.contains("artist=none"))
         assertEquals(null, SpotifyTrackMatcher.rejection(shapeOfYou, "Shape of You", "Ed Sheeran"))
     }
 
@@ -193,10 +193,92 @@ class SpotifyTrackMatcherTest {
         assertFalse(SpotifyTrackMatcher.accepts(track(title, artist), candidate, "$channel $channel"))
     }
 
-    private fun track(title: String, vararg artists: String) = SpotifyPlaylistTrack(
+    // --- The four misses from the phone log (run 4) ---
+
+    @Test
+    fun `and and ampersand are the same in artist names`() {
+        val song = track("Till the End of Time", "Chris Johnson and the Hollywood Hillbillies")
+        assertTrue(
+            SpotifyTrackMatcher.accepts(
+                song, "Chris Johnson & The Hollywood Hillbillies - Till The End Of Time (Official Video)",
+                "Rustbelt Electric Records"
+            )
+        )
+        assertTrue(
+            SpotifyTrackMatcher.accepts(song, "Till the End of Time", "Chris Johnson & The Hollywood Hillbillies - Topic")
+        )
+    }
+
+    @Test
+    fun `from-album suffix and with-credit are stripped from the Spotify title`() {
+        val song = track("All The Stars (with SZA) - From \"Black Panther: The Album\"", "Kendrick Lamar", "SZA")
+        assertTrue(SpotifyTrackMatcher.accepts(song, "Kendrick Lamar, SZA - All The Stars", "Kendrick Lamar"))
+    }
+
+    @Test
+    fun `a label topic upload with the exact title and matching duration is accepted`() {
+        val song = track("Champagne to me", "Christian Schaeffer", durationMs = 203_000L)
+        assertTrue(SpotifyTrackMatcher.accepts(song, "Champagne to me", "Release - Topic", 203_900L))
+        // Same upload without a duration to vouch for it stays rejected.
+        assertFalse(SpotifyTrackMatcher.accepts(song, "Champagne to me", "Release - Topic"))
+    }
+
+    @Test
+    fun `explicit tag, feat credit and a Hangul artist alias do not hide a track when the duration matches`() {
+        val song = track("Seven (feat. Latto) (Explicit Ver.)", "Jung Kook", "Latto", durationMs = 184_000L)
+        assertTrue(
+            SpotifyTrackMatcher.accepts(song, "정국 (Jung Kook) Seven (feat. Latto) Official MV", "HYBE LABELS", 185_000L)
+        )
+    }
+
+    // --- Duration and variant behaviour ---
+
+    @Test
+    fun `a wrong duration sinks an otherwise good title`() {
+        val song = track("Perfect", "Ed Sheeran", durationMs = 263_000L)
+        assertTrue(SpotifyTrackMatcher.accepts(song, "Ed Sheeran - Perfect (Official Audio)", "Ed Sheeran", 263_500L))
+        assertFalse(SpotifyTrackMatcher.accepts(song, "Ed Sheeran - Perfect", "Ed Sheeran", 480_000L))
+    }
+
+    @Test
+    fun `a matching duration does not rescue a live, cover or remix`() {
+        val song = track("Flowers", "Miley Cyrus", durationMs = 200_000L)
+        listOf(
+            "Miley Cyrus - Flowers (Live)",
+            "Flowers (Cover) - Miley Cyrus",
+            "Miley Cyrus - Flowers (Sped Up)",
+            "Miley Cyrus - Flowers (Remix)"
+        ).forEach { title ->
+            assertFalse(SpotifyTrackMatcher.accepts(song, title, "Miley Cyrus", 200_500L), title)
+        }
+    }
+
+    @Test
+    fun `a similar title of a different song is rejected even from the right artist`() {
+        val love = track("Love", "Taylor Swift", durationMs = 200_000L)
+        assertFalse(SpotifyTrackMatcher.accepts(love, "Taylor Swift - Love Story", "Taylor Swift", 235_000L))
+        val dreams = track("Dreams", "Fleetwood Mac", durationMs = 257_000L)
+        assertFalse(SpotifyTrackMatcher.accepts(dreams, "Dreams Come True (Remix)", "Fleetwood Mac", 300_000L))
+    }
+
+    @Test
+    fun `an artist name inside the Spotify title is not stripped away`() {
+        val song = track("Killer Queen", "Queen")
+        assertTrue(SpotifyTrackMatcher.accepts(song, "Queen - Killer Queen (Official Video)", "Queen Official"))
+    }
+
+    @Test
+    fun `the topic upload outscores an equal lyric upload`() {
+        val song = track("Dreams", "Fleetwood Mac", durationMs = 257_000L)
+        val topic = SpotifyTrackMatcher.score(song, "Dreams", "Fleetwood Mac - Topic", 257_000L)
+        val lyrics = SpotifyTrackMatcher.score(song, "Fleetwood Mac - Dreams (Lyrics)", "7clouds", 257_000L)
+        assertTrue(topic.total > lyrics.total)
+    }
+
+    private fun track(title: String, vararg artists: String, durationMs: Long = 0L) = SpotifyPlaylistTrack(
         title = title,
         artists = artists.toList(),
         album = null,
-        durationMs = 0L
+        durationMs = durationMs
     )
 }
