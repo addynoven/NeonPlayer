@@ -12,7 +12,8 @@ import java.util.Locale
  *    artist names ("Ed Sheeran - Perfect") and tags like (feat. X), "- Remastered 2011" and
  *    "Official Video" are stripped from both sides;
  *  - a variant the Spotify title does not name (remix, cover, live, karaoke, slowed …) is rejected;
- *  - one of the track's artists must appear in the result's channel or artist text;
+ *  - one of the track's artists must be named in the result's title ("Artist - Song"), or appear
+ *    in (or loosely match, "MILEY" for "Miley Cyrus") its channel or artist text;
  *  - a track with no artist metadata only matches an exact normalized title.
  */
 object SpotifyTrackMatcher {
@@ -61,13 +62,16 @@ object SpotifyTrackMatcher {
     /** Why a candidate is not the track, or null when it is. Used for the import debug log. */
     fun rejection(track: SpotifyPlaylistTrack, candidateTitle: String, candidateArtistText: String): String? {
         val expected = normalize(track.title)
-        val candidate = stripArtists(normalize(candidateTitle), track.artists)
+        val normalizedCandidate = normalize(candidateTitle)
+        val candidate = stripArtists(normalizedCandidate, track.artists)
+        // "Miley Cyrus - Flowers" already names the artist, whatever channel uploaded it.
+        val titleNamesArtist = candidate != normalizedCandidate
         if (expected.isEmpty() || candidate.isEmpty()) return "blank title"
 
         if (track.artists.isEmpty()) return if (expected == candidate) null else "no artist, titles differ"
         if (!titlesAgree(expected, candidate)) return "title mismatch ('$expected' vs '$candidate')"
         if (hasUnnamedVariant(expected, candidate)) return "unnamed variant in '$candidate'"
-        if (!artistAgrees(track.artists, candidateArtistText)) return "artist mismatch ('$candidateArtistText')"
+        if (!titleNamesArtist && !artistAgrees(track.artists, candidateArtistText)) return "artist mismatch ('$candidateArtistText')"
         return null
     }
 
@@ -122,11 +126,21 @@ object SpotifyTrackMatcher {
             val compact = name.replace(" ", "")
             when {
                 // "EdSheeranVEVO" should still match "Ed Sheeran"; short names need whole words.
-                compact.length >= COMPACT_ARTIST_MIN -> compactHaystack.contains(compact)
-                name.length >= 2 -> paddedHaystack.contains(" $name ")
-                else -> false
+                compact.length >= COMPACT_ARTIST_MIN && compactHaystack.contains(compact) -> true
+                name.length >= 2 && paddedHaystack.contains(" $name ") -> true
+                else -> tokensOverlap(name, haystack)
             }
         }
+    }
+
+    /** Loose channel match: channel "MILEY" for artist "Miley Cyrus" (one side's words all inside the other). */
+    private fun tokensOverlap(artist: String, channel: String): Boolean {
+        val artistTokens = artist.split(' ').filter { it.isNotEmpty() }.toSet()
+        val channelTokens = channel.split(' ').filter { it.isNotEmpty() }.toSet()
+        if (artistTokens.isEmpty() || channelTokens.isEmpty()) return false
+        val shared = artistTokens.intersect(channelTokens)
+        if (shared.none { it.length >= COMPACT_ARTIST_MIN }) return false
+        return channelTokens.all { it in artistTokens } || artistTokens.all { it in channelTokens }
     }
 
     private const val MIN_TITLE_SIMILARITY = 0.7f

@@ -161,6 +161,38 @@ class SpotifyTrackMatcherTest {
         assertEquals("Ed Sheeran - Perfect", SpotifyTrackMatcher.dashedQuery(shapeOfYou.copy(title = "Perfect")))
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "Flowers, Miley Cyrus, Miley Cyrus - Flowers (Official Video), MILEY",
+        "Flowers, Miley Cyrus, Miley Cyrus - Flowers (Lyrics), 7clouds",
+        "Dreams - 2004 Remaster, Fleetwood Mac, Fleetwood Mac - Dreams (Lyrics), 7clouds",
+        "Dreams - 2004 Remaster, Fleetwood Mac, Dreams, Fleetwood Mac - Topic",
+        "Blinding Lights, The Weeknd, Blinding Lights (Official Audio), The Weeknd",
+        "Flowers, Miley Cyrus, Flowers (Official Video), MILEY"
+    )
+    fun `accepts official uploads from a channel that is not the artist`(
+        title: String, artist: String, candidate: String, channel: String
+    ) {
+        assertTrue(SpotifyTrackMatcher.accepts(track(title, artist), candidate, "$channel $channel"))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "Flowers, Miley Cyrus, Miley Cyrus - Flowers (Backyard Sessions), MILEY",
+        "Flowers, Miley Cyrus, Miley Cyrus - Flowers (Live), MILEY",
+        "Flowers, Miley Cyrus, Miley Cyrus - Flowers (Karaoke Version), 7clouds",
+        "Flowers, Miley Cyrus, Miley Cyrus - Flowers (Sped Up), 7clouds",
+        "Flowers, Miley Cyrus, Miley Cyrus - Flowers (Cover), SomeSinger",
+        "Flowers, Miley Cyrus, Flowers (Lyrics), 7clouds",
+        "Flowers, Miley Cyrus, Flowers, Jessie Ware",
+        "Dreams, Fleetwood Mac, Dreams, The Cranberries"
+    )
+    fun `still rejects variants and unrelated channels without the artist in the title`(
+        title: String, artist: String, candidate: String, channel: String
+    ) {
+        assertFalse(SpotifyTrackMatcher.accepts(track(title, artist), candidate, "$channel $channel"))
+    }
+
     private fun track(title: String, vararg artists: String) = SpotifyPlaylistTrack(
         title = title,
         artists = artists.toList(),
