@@ -41,12 +41,19 @@ class SoundCloudRepository internal constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to initialize NewPipeExtractor for SoundCloud")
         }
+        SoundCloudPlaylistBridge.repository = this
     }
 
     /** Tracks matching [query] (the extractor's tracks-only filter). */
     suspend fun searchTracks(query: String): Result<List<SoundCloudTrack>> {
         if (query.isBlank()) return Result.success(emptyList())
         return call { source.search(query.trim()) }
+    }
+
+    /** Playlists matching [query] (the extractor's playlists-only filter). */
+    suspend fun searchPlaylists(query: String): Result<List<SoundCloudPlaylistSummary>> {
+        if (query.isBlank()) return Result.success(emptyList())
+        return call { source.searchPlaylists(query.trim()) }
     }
 
     /** A playlist ("set") by its `soundcloud.com/user/sets/name` URL. */

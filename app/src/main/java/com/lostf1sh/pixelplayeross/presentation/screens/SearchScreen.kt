@@ -79,6 +79,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lostf1sh.pixelplayeross.data.model.Album
 import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.Playlist
+import com.lostf1sh.pixelplayeross.presentation.soundcloud.SearchSourceChips // NEON:
 import com.lostf1sh.pixelplayeross.data.model.SearchFilterType
 import com.lostf1sh.pixelplayeross.data.model.SearchHistoryItem
 import com.lostf1sh.pixelplayeross.data.model.SearchResultItem
@@ -562,6 +563,7 @@ fun SearchScreen(
                                     SearchFilterChip(SearchFilterType.ARTISTS, currentFilter, playerViewModel)
                                     SearchFilterChip(SearchFilterType.PLAYLISTS, currentFilter, playerViewModel)
                                     SearchFilterChip(SearchFilterType.LYRICS, currentFilter, playerViewModel)
+                                    SearchSourceChips(playerViewModel) // NEON: All / YouTube / SoundCloud
                                 }
                             }
                         ) {

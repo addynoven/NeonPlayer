@@ -102,3 +102,18 @@ class SoundCloudLibrary @Inject constructor(private val musicDao: MusicDao) {
 /** Search results as queue-ready songs; a failed search is an empty list (YouTube still answers). */
 suspend fun searchSoundCloudSongs(repository: SoundCloudRepository, query: String): List<Song> =
     repository.searchTracks(query).getOrElse { emptyList() }.map { it.toSong() }
+
+/** Playlist search hits in the card shape the search screen already draws. */
+suspend fun searchSoundCloudPlaylists(
+    repository: SoundCloudRepository,
+    query: String
+): List<com.lostf1sh.pixelplayeross.data.youtube.YouTubePlaylistSummary> =
+    repository.searchPlaylists(query).getOrElse { emptyList() }.map {
+        com.lostf1sh.pixelplayeross.data.youtube.YouTubePlaylistSummary(
+            id = it.id,
+            title = it.title,
+            uploader = it.uploader,
+            trackCount = it.trackCount,
+            thumbnailUrl = it.thumbnailUrl
+        )
+    }

@@ -4412,6 +4412,11 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    // NEON: source filter for search (All / YouTube / SoundCloud)
+    val searchSourceFilter = searchStateHolder.searchSourceFilter
+    fun setSearchSourceFilter(filter: com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceFilter) =
+        searchStateHolder.setSearchSourceFilter(filter)
+
     fun updateSearchFilter(filterType: SearchFilterType) {
         searchStateHolder.updateSearchFilter(filterType)
     }

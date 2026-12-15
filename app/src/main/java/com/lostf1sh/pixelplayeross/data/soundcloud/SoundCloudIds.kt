@@ -107,6 +107,23 @@ internal object SoundCloudIds {
             SEGMENT.matches(seg[0]) && SEGMENT.matches(seg[2])
     }
 
+    private val PLAYLIST_ID = Regex("^sc~([a-z0-9_-]+)~([a-z0-9_-]+)$")
+
+    /**
+     * A playlist id usable wherever a YouTube playlist id travels (route argument, cache file name,
+     * `YouTubePlaylistSummary.id`): `sc~user~name` for `soundcloud.com/user/sets/name`.
+     */
+    fun playlistIdOf(link: String): String? {
+        if (!isPlaylistLink(link)) return null
+        val seg = URI(link.trim().let { if ("://" in it) it else "https://$it" }).path
+            .split('/').filter { it.isNotEmpty() }
+        return "sc~${seg[0].lowercase()}~${seg[2].lowercase()}"
+    }
+
+    /** The playlist URL behind a [playlistIdOf] id, or null when [id] is not one. */
+    fun playlistUrlOfId(id: String): String? =
+        PLAYLIST_ID.matchEntire(id)?.destructured?.let { (user, name) -> "https://soundcloud.com/$user/sets/$name" }
+
     /** An `on.soundcloud.com/<code>` share link (it redirects to the real track or playlist). */
     fun isShortLink(link: String): Boolean {
         val uri = runCatching { URI(link.trim().let { if ("://" in it) it else "https://$it" }) }.getOrNull()

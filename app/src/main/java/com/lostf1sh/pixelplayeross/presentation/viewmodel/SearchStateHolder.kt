@@ -64,6 +64,19 @@ class SearchStateHolder @Inject constructor(
     private val localResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     private val youTubeResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     private var youTubeJob: Job? = null
+    // NEON: source filter (All / YouTube / SoundCloud) applied to the remote half of the results.
+    private var lastRemoteHits: com.lostf1sh.pixelplayeross.data.soundcloud.RemoteSearchHits? = null
+    private val _searchSourceFilter = MutableStateFlow(com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceFilter.ALL)
+    val searchSourceFilter = _searchSourceFilter.asStateFlow()
+
+    fun setSearchSourceFilter(filter: com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceFilter) {
+        if (_searchSourceFilter.value == filter) return
+        _searchSourceFilter.value = filter
+        lastRemoteHits?.let { hits ->
+            youTubeResults.value = com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceMix.mix(hits, filter).toImmutableList()
+            publishResults()
+        }
+    }
 
     private val _searchResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     val searchResults = _searchResults.asStateFlow()
@@ -192,6 +205,9 @@ class SearchStateHolder @Inject constructor(
             val soundCloudSongs = async { // NEON: SoundCloud tracks next to YouTube ones, searched in parallel
                 if (wantsSongs) com.lostf1sh.pixelplayeross.data.soundcloud.searchSoundCloudSongs(soundCloudRepository, query) else emptyList()
             }
+            val soundCloudPlaylists = async { // NEON:
+                if (wantsPlaylists) com.lostf1sh.pixelplayeross.data.soundcloud.searchSoundCloudPlaylists(soundCloudRepository, query) else emptyList()
+            }
             val songs = if (wantsSongs) {
                 youtubeMusicRepository.searchSongs(query).getOrElse { emptyList() }
             } else {
@@ -203,11 +219,12 @@ class SearchStateHolder @Inject constructor(
                 emptyList()
             }
             if (requestId != latestSearchRequestId.get()) return@launch
-            youTubeResults.value = (
-                songs.map { SearchResultItem.SongItem(it) } +
-                    soundCloudSongs.await().map { SearchResultItem.SongItem(it) } + // NEON:
-                    playlists.map { SearchResultItem.YouTubePlaylistItem(it) }
-                ).toImmutableList()
+            // NEON: YouTube and SoundCloud hits are interleaved (see SearchSourceMix), not appended.
+            lastRemoteHits = com.lostf1sh.pixelplayeross.data.soundcloud.RemoteSearchHits(
+                query, songs, soundCloudSongs.await(), playlists, soundCloudPlaylists.await()
+            )
+            youTubeResults.value = com.lostf1sh.pixelplayeross.data.soundcloud.SearchSourceMix
+                .mix(lastRemoteHits!!, _searchSourceFilter.value).toImmutableList()
             publishResults()
         }
     }

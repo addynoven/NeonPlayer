@@ -122,4 +122,30 @@ class SoundCloudRepositoryTest {
             )?.url
         ).isEqualTo("https://b")
     }
+
+    @Test
+    fun `playlist search and the playlist bridge`() = runTest {
+        val source = object : SoundCloudSource {
+            override fun search(query: String) = emptyList<SoundCloudTrack>()
+            override fun playlist(url: String, maxItems: Int) =
+                SoundCloudPlaylist(url, "Mix", "owner", null, listOf(track))
+            override fun audioStreams(trackUrl: String) = emptyList<SoundCloudAudioStream>()
+            override fun searchPlaylists(query: String) =
+                listOf(SoundCloudPlaylistSummary("sc~u~mix", "Mix", "u", 5, null))
+        }
+        val repo = SoundCloudRepository(source, SoundCloudUnavailableTracker())
+        assertThat(repo.searchPlaylists("mix").getOrThrow().single().id).isEqualTo("sc~u~mix")
+        assertThat(repo.searchPlaylists(" ").getOrThrow()).isEmpty()
+
+        SoundCloudPlaylistBridge.repository = repo
+        try {
+            val loaded = SoundCloudPlaylistBridge.load("sc~u~mix")!!.getOrThrow()
+            assertThat(loaded.id).isEqualTo("sc~u~mix")
+            assertThat(loaded.songs.single().contentUriString).isEqualTo("soundcloud://a/b")
+            // Anything that is not a SoundCloud id is left to YouTube.
+            assertThat(SoundCloudPlaylistBridge.load("PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf")).isNull()
+        } finally {
+            SoundCloudPlaylistBridge.repository = null
+        }
+    }
 }

@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.soundcloud
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.services.soundcloud.linkHandler.SoundcloudSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
@@ -14,6 +15,9 @@ internal interface SoundCloudSource {
     fun search(query: String): List<SoundCloudTrack>
     fun playlist(url: String, maxItems: Int): SoundCloudPlaylist
     fun audioStreams(trackUrl: String): List<SoundCloudAudioStream>
+
+    /** Default empty so older fakes keep compiling. */
+    fun searchPlaylists(query: String): List<SoundCloudPlaylistSummary> = emptyList()
 }
 
 /** NewPipeExtractor-backed source. Blocking: call from Dispatchers.IO. Throws extractor exceptions. */
@@ -29,6 +33,27 @@ internal class NewPipeSoundCloudSource : SoundCloudSource {
         return SearchInfo.getInfo(service, handler).relatedItems
             .filterIsInstance<StreamInfoItem>()
             .mapNotNull(::toTrack)
+    }
+
+    override fun searchPlaylists(query: String): List<SoundCloudPlaylistSummary> {
+        val handler = service.searchQHFactory.fromQuery(
+            query,
+            listOf(SoundcloudSearchQueryHandlerFactory.PLAYLISTS),
+            ""
+        )
+        return SearchInfo.getInfo(service, handler).relatedItems
+            .filterIsInstance<PlaylistInfoItem>()
+            .mapNotNull { item ->
+                val id = SoundCloudIds.playlistIdOf(item.url) ?: return@mapNotNull null
+                SoundCloudPlaylistSummary(
+                    id = id,
+                    title = item.name?.takeIf { it.isNotBlank() } ?: "SoundCloud playlist",
+                    uploader = item.uploaderName,
+                    trackCount = item.streamCount.takeIf { it > 0 },
+                    thumbnailUrl = item.thumbnails.firstOrNull()?.url
+                )
+            }
+            .distinctBy { it.id }
     }
 
     override fun playlist(url: String, maxItems: Int): SoundCloudPlaylist {

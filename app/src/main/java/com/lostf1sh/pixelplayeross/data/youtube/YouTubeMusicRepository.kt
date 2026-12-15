@@ -388,6 +388,7 @@ class YouTubeMusicRepository @Inject constructor(
         maxItems: Int = MAX_PLAYLIST_ITEMS,
         prefetch: Boolean = true
     ): Result<YouTubePlaylist> = withContext(Dispatchers.IO) {
+        com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudPlaylistBridge.load(linkOrId)?.let { return@withContext it } // NEON: sc~user~name ids
         val playlistId = extractYouTubePlaylistId(linkOrId)
             ?: return@withContext Result.failure(
                 IllegalArgumentException("Not a YouTube playlist link: $linkOrId")

@@ -8,4 +8,5 @@
     <string name="soundcloud_reason_geo_blocked">blocked in your country</string>
     <string name="soundcloud_reason_not_found">unavailable</string>
     <string name="soundcloud_reason_no_stream">no stream</string>
+    <string name="search_source_all">All sources</string>
 </resources>

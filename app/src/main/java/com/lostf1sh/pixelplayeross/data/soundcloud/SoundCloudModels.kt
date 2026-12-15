@@ -14,6 +14,15 @@ data class SoundCloudTrack(
     val songId: Long get() = SoundCloudIds.songId(ref)
 }
 
+/** A playlist as search lists it. [id] is `sc~user~name`, see [SoundCloudIds.playlistIdOf]. */
+data class SoundCloudPlaylistSummary(
+    val id: String,
+    val title: String,
+    val uploader: String?,
+    val trackCount: Long?,
+    val thumbnailUrl: String?
+)
+
 data class SoundCloudPlaylist(
     val url: String,
     val title: String,

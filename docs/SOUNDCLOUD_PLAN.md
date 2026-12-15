@@ -14,6 +14,15 @@ one hook in `MusicService`). The engine hands ExoPlayer the playlist URL directl
 for HLS); seeking is native. New dependency: `androidx.media3:media3-exoplayer-hls` (same version as the other
 media3 libraries). A track with no HLS stream is treated as unavailable in the player and in imports.
 
+## Search mix (after the phone test)
+
+Songs and playlists from YouTube and SoundCloud are interleaved in runs of 1 to 3 (`SearchSourceMix`, seeded by the
+query so the order is stable), never more than 3 of one source in a row while both have items. SoundCloud
+playlists are shown as the existing YouTube playlist cards with ids `sc~user~name`; `YouTubeMusicRepository.fetchPlaylist`
+asks `SoundCloudPlaylistBridge` first, so the detail screen and the play button work unchanged. Chips
+All sources / YouTube / SoundCloud narrow the remote results. Not done: SoundCloud playlist cover collage (the
+thumbnail is used) and offline download of a SoundCloud playlist.
+
 ## Phase 1: what was wired (and where the hooks are)
 
 | Area | New (ours) | Upstream hook, all marked `// NEON:` |

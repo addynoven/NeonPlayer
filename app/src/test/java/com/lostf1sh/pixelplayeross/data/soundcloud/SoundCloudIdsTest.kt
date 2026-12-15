@@ -118,4 +118,14 @@ class SoundCloudIdsTest {
         assertThat(SoundCloudIds.isImportableLink("https://on.soundcloud.com/AbC")).isTrue()
         assertThat(SoundCloudIds.isImportableLink("https://soundcloud.com/u/track")).isFalse()
     }
+
+    @Test
+    fun `playlist id round trips through url`() {
+        val id = SoundCloudIds.playlistIdOf("https://soundcloud.com/Some-User/sets/My-Mix?si=1")
+        assertThat(id).isEqualTo("sc~some-user~my-mix")
+        assertThat(SoundCloudIds.playlistUrlOfId(id!!)).isEqualTo("https://soundcloud.com/some-user/sets/my-mix")
+        assertThat(SoundCloudIds.playlistIdOf("https://soundcloud.com/u/track")).isNull()
+        assertThat(SoundCloudIds.playlistUrlOfId("PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf")).isNull()
+        assertThat(SoundCloudIds.playlistUrlOfId("sc~a~b~c")).isNull()
+    }
 }
