@@ -645,7 +645,8 @@ class YouTubeMusicRepository @Inject constructor(
      * Launch every job concurrently and return the first successful result, cancelling the
      * rest. Turns a serial fallback ladder (seconds to minutes) into a single latency budget.
      */
-    private fun isTransientPlaylistFailure(error: Throwable): Boolean {
+    // NEON: internal so unit tests can cover the pure helper.
+    internal fun isTransientPlaylistFailure(error: Throwable): Boolean {
         val message = error.message.orEmpty()
         return message.contains("Got HTML document", ignoreCase = true) ||
             message.contains("Sign in to confirm", ignoreCase = true)
@@ -850,12 +851,14 @@ class YouTubeMusicRepository @Inject constructor(
             null
         }
 
-    private fun invidiousVideoEndpoints(videoId: String): List<String> = INVIDIOUS_HOSTS.map { host ->
+    // NEON: internal so unit tests can cover the pure helper.
+    internal fun invidiousVideoEndpoints(videoId: String): List<String> = INVIDIOUS_HOSTS.map { host ->
         "https://$host/api/v1/videos/$videoId?local=true"
     }
 
     /** Pin a PoToken-bearing URL to the node that minted it (see the playback fallback). */
-    private fun pinToIssuerNode(url: String): String {
+    // NEON: internal so unit tests can cover the pure helper.
+    internal fun pinToIssuerNode(url: String): String {
         val issuer = Regex("[?&]issuer=([^&]+)").find(url)?.groupValues?.get(1)
         return if (issuer.isNullOrBlank()) url
         else Regex("^(https://)[^/]+/").replace(url, "$1$issuer/")
@@ -1166,7 +1169,8 @@ class YouTubeMusicRepository @Inject constructor(
         }
     }
 
-    private fun describeStreamHost(streamUrl: String): String =
+    // NEON: internal so unit tests can cover the pure helper.
+    internal fun describeStreamHost(streamUrl: String): String =
         streamUrl.substringAfter("://").substringBefore('/') + if (streamUrl.contains("pot=")) " [pot]" else ""
 
     /**
