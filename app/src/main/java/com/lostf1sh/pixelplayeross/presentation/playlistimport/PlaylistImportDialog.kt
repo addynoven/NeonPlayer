@@ -42,6 +42,7 @@ import com.lostf1sh.pixelplayeross.data.playlist.MissedTrack
 import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportError
 import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportProgress
 import com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource
+import com.lostf1sh.pixelplayeross.presentation.soundcloud.SoundCloudUnavailableSummary // NEON:
 import com.lostf1sh.pixelplayeross.data.playlist.PlaylistLinkDetector
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -349,6 +350,8 @@ private fun ImportSucceeded(
         }
     }
 
+    SoundCloudUnavailableSummary(snapshot.unavailable) // NEON: Go+ / blocked tracks left out of a SoundCloud import
+
     if (snapshot.doubtful.isNotEmpty()) { // NEON:
         Text(
             text = stringResource(R.string.playlist_import_double_check_title, snapshot.doubtful.size),
@@ -474,6 +477,7 @@ private fun ImportModeCard(
 private fun detectedLabelRes(source: PlaylistImportSource?): Int = when (source) {
     PlaylistImportSource.YOUTUBE -> R.string.playlist_import_detected_youtube
     PlaylistImportSource.SPOTIFY -> R.string.playlist_import_detected_spotify
+    PlaylistImportSource.SOUNDCLOUD -> R.string.playlist_import_detected_soundcloud // NEON:
     null -> R.string.playlist_import_detected_none
 }
 
@@ -490,6 +494,7 @@ private fun errorMessageRes(error: PlaylistImportError?): Int = when (error) {
     PlaylistImportError.SPOTIFY_UNAVAILABLE -> R.string.playlist_import_error_spotify_unavailable
     PlaylistImportError.SPOTIFY_EMPTY -> R.string.playlist_import_error_spotify_empty
     PlaylistImportError.YOUTUBE_FAILED -> R.string.playlist_import_error_youtube_failed
+    PlaylistImportError.SOUNDCLOUD_FAILED -> R.string.playlist_import_error_soundcloud_failed // NEON:
     PlaylistImportError.NO_MATCHES -> R.string.playlist_import_error_no_matches
     PlaylistImportError.SAVE_FAILED -> R.string.playlist_import_error_save_failed
     PlaylistImportError.CANCELLED -> R.string.playlist_import_error_cancelled

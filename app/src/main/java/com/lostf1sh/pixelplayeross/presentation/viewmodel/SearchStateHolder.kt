@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.async // NEON:
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,7 @@ import kotlinx.coroutines.FlowPreview
 class SearchStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
     private val youtubeMusicRepository: YouTubeMusicRepository,
+    private val soundCloudRepository: com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudRepository, // NEON:
 ) {
     private companion object {
         const val SEARCH_DEBOUNCE_MS = 300L
@@ -187,6 +189,9 @@ class SearchStateHolder @Inject constructor(
 
         youTubeJob = scope?.launch {
             delay(YOUTUBE_SEARCH_DEBOUNCE_MS)
+            val soundCloudSongs = async { // NEON: SoundCloud tracks next to YouTube ones, searched in parallel
+                if (wantsSongs) com.lostf1sh.pixelplayeross.data.soundcloud.searchSoundCloudSongs(soundCloudRepository, query) else emptyList()
+            }
             val songs = if (wantsSongs) {
                 youtubeMusicRepository.searchSongs(query).getOrElse { emptyList() }
             } else {
@@ -200,6 +205,7 @@ class SearchStateHolder @Inject constructor(
             if (requestId != latestSearchRequestId.get()) return@launch
             youTubeResults.value = (
                 songs.map { SearchResultItem.SongItem(it) } +
+                    soundCloudSongs.await().map { SearchResultItem.SongItem(it) } + // NEON:
                     playlists.map { SearchResultItem.YouTubePlaylistItem(it) }
                 ).toImmutableList()
             publishResults()

@@ -1257,6 +1257,7 @@ class MusicService : MediaSessionService() {
         override fun onPlayerError(error: PlaybackException) {
             val player = mediaSession?.player ?: engine.masterPlayer
             Timber.tag(TAG).e(error, "Player error on item %s", player.currentMediaItem?.mediaId)
+            com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudPlaybackNotices.onPlayerError(applicationContext, player.currentMediaItem?.localConfiguration?.uri?.toString()) // NEON: say why a SoundCloud track is skipped
             AdvancedPerformanceDiagnostics.recordEventIfEnabled(
                 type = AdvancedPerformanceDiagnostics.EventTypes.PLAYBACK,
                 name = "player_error"

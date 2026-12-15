@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_soundcloud" translatable="false">SoundCloud</string>
+    <string name="playlist_import_detected_soundcloud">SoundCloud playlist</string>
+    <string name="playlist_import_error_soundcloud_failed">Could not load that SoundCloud playlist. Check the link and your connection.</string>
+    <string name="soundcloud_import_unavailable_title">Left out, cannot be played (%1$d)</string>
+    <string name="soundcloud_reason_go_plus">Go+</string>
+    <string name="soundcloud_reason_geo_blocked">blocked in your country</string>
+    <string name="soundcloud_reason_not_found">unavailable</string>
+    <string name="soundcloud_reason_no_stream">no stream</string>
+</resources>

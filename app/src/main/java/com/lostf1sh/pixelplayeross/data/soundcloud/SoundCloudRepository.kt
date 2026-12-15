@@ -4,6 +4,8 @@ import com.lostf1sh.pixelplayeross.data.youtube.YouTubeDownloaderImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.NewPipe
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,10 +24,16 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 @Singleton
 class SoundCloudRepository internal constructor(
-    private val source: SoundCloudSource
+    private val source: SoundCloudSource,
+    private val unavailable: SoundCloudUnavailableTracker = SoundCloudUnavailableTracker.shared,
+    /** Follows an `on.soundcloud.com` share link to the real URL; null when it cannot. */
+    private val expandShortLink: (String) -> String? = { null }
 ) {
     @Inject
-    constructor(downloader: YouTubeDownloaderImpl) : this(NewPipeSoundCloudSource()) {
+    constructor(downloader: YouTubeDownloaderImpl, okHttpClient: OkHttpClient) : this(
+        source = NewPipeSoundCloudSource(),
+        expandShortLink = { url -> expandWith(okHttpClient, url) }
+    ) {
         try {
             NewPipe.init(downloader)
         } catch (e: Exception) {
@@ -41,8 +49,15 @@ class SoundCloudRepository internal constructor(
 
     /** A playlist ("set") by its `soundcloud.com/user/sets/name` URL. */
     suspend fun fetchPlaylist(url: String, maxItems: Int = MAX_PLAYLIST_ITEMS): Result<SoundCloudPlaylist> {
-        if (!SoundCloudIds.isPlaylistLink(url)) return Result.failure(SoundCloudError.InvalidLink(url))
-        return call { source.playlist(normalizeLink(url), maxItems) }
+        return call {
+            val link = if (SoundCloudIds.isShortLink(url)) {
+                expandShortLink(normalizeLink(url)) ?: throw SoundCloudError.NotFound()
+            } else {
+                url
+            }
+            if (!SoundCloudIds.isPlaylistLink(link)) throw SoundCloudError.InvalidLink(url)
+            source.playlist(normalizeLink(link), maxItems)
+        }
     }
 
     /**
@@ -52,10 +67,21 @@ class SoundCloudRepository internal constructor(
     suspend fun resolveStream(trackRefOrUri: String): Result<SoundCloudStream> {
         val ref = SoundCloudIds.trackRefOf(trackRefOrUri)
             ?: return Result.failure(SoundCloudError.InvalidLink(trackRefOrUri))
+        // A track already known to be Go+/blocked this run is not asked for again.
+        unavailable.reasonFor(ref)?.let { return Result.failure(it.toError()) }
         return call {
             chooseSoundCloudStream(source.audioStreams(SoundCloudIds.permalinkOf(ref)))
                 ?: throw SoundCloudError.NoStream()
+        }.onFailure { error ->
+            (error as? SoundCloudError)?.let { unavailable.record(ref, it) }
         }
+    }
+
+    private fun SoundCloudUnavailableReason.toError(): SoundCloudError = when (this) {
+        SoundCloudUnavailableReason.GO_PLUS -> SoundCloudError.GoPlusOnly()
+        SoundCloudUnavailableReason.GEO_BLOCKED -> SoundCloudError.GeoBlocked()
+        SoundCloudUnavailableReason.NOT_FOUND -> SoundCloudError.NotFound()
+        SoundCloudUnavailableReason.NO_STREAM -> SoundCloudError.NoStream()
     }
 
     private suspend fun <T> call(block: () -> T): Result<T> = withContext(Dispatchers.IO) {
@@ -77,5 +103,15 @@ class SoundCloudRepository internal constructor(
 
     private companion object {
         const val MAX_PLAYLIST_ITEMS = 500
+
+        /** HEAD the share link and read where redirects ended, minus tracking query. Blocking. */
+        fun expandWith(client: OkHttpClient, url: String): String? = try {
+            client.newCall(Request.Builder().url(url).head().build()).execute().use { response ->
+                response.request.url.newBuilder().query(null).fragment(null).build().toString()
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Could not expand SoundCloud short link")
+            null
+        }
     }
 }

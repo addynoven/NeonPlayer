@@ -11,7 +11,8 @@ enum class SongSource {
     LOCAL,
     NAVIDROME,
     JELLYFIN,
-    YOUTUBE;
+    YOUTUBE,
+    SOUNDCLOUD; // NEON: SoundCloud source
 
     /** True when playback needs a network connection. */
     val requiresNetwork: Boolean

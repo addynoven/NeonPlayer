@@ -28,6 +28,7 @@ fun SourceBadge(
         SongSource.YOUTUBE -> stringResource(R.string.source_youtube)
         SongSource.NAVIDROME -> stringResource(R.string.source_navidrome)
         SongSource.JELLYFIN -> stringResource(R.string.source_jellyfin)
+        SongSource.SOUNDCLOUD -> stringResource(R.string.source_soundcloud) // NEON:
     }
     Surface(
         modifier = modifier,

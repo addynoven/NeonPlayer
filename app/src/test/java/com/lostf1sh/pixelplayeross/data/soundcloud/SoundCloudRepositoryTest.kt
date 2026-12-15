@@ -37,7 +37,7 @@ class SoundCloudRepositoryTest {
     @Test
     fun `search trims the query and a blank one never reaches the source`() = runTest {
         val source = FakeSource(tracks = listOf(track))
-        val repo = SoundCloudRepository(source)
+        val repo = SoundCloudRepository(source, SoundCloudUnavailableTracker())
         assertThat(repo.searchTracks("  lofi ").getOrThrow()).containsExactly(track)
         assertThat(source.lastQuery).isEqualTo("lofi")
         source.lastQuery = null
@@ -54,7 +54,7 @@ class SoundCloudRepositoryTest {
     @Test
     fun `go plus and geo block surface as typed errors`() = runTest {
         val source = FakeSource(failure = SoundCloudGoPlusContentException())
-        val repo = SoundCloudRepository(source)
+        val repo = SoundCloudRepository(source, SoundCloudUnavailableTracker())
         assertThat(repo.resolveStream("a/b").exceptionOrNull()).isInstanceOf(SoundCloudError.GoPlusOnly::class.java)
         source.failure = GeographicRestrictionException("x")
         assertThat(repo.resolveStream("a/b").exceptionOrNull()).isInstanceOf(SoundCloudError.GeoBlocked::class.java)
@@ -70,7 +70,7 @@ class SoundCloudRepositoryTest {
                 SoundCloudAudioStream("https://h/prog", SoundCloudDelivery.PROGRESSIVE, 128)
             )
         )
-        val stream = SoundCloudRepository(source).resolveStream("soundcloud://A/B").getOrThrow()
+        val stream = SoundCloudRepository(source, SoundCloudUnavailableTracker()).resolveStream("soundcloud://A/B").getOrThrow()
         assertThat(source.lastStreamUrl).isEqualTo("https://soundcloud.com/a/b")
         assertThat(stream.url).isEqualTo("https://h/prog")
         assertThat(stream.delivery).isEqualTo(SoundCloudDelivery.PROGRESSIVE)
@@ -78,7 +78,7 @@ class SoundCloudRepositoryTest {
 
     @Test
     fun `no usable stream and bad links are typed failures`() = runTest {
-        val repo = SoundCloudRepository(FakeSource())
+        val repo = SoundCloudRepository(FakeSource(), SoundCloudUnavailableTracker())
         assertThat(repo.resolveStream("a/b").exceptionOrNull()).isInstanceOf(SoundCloudError.NoStream::class.java)
         assertThat(repo.resolveStream("https://example.com/x").exceptionOrNull())
             .isInstanceOf(SoundCloudError.InvalidLink::class.java)
@@ -88,7 +88,7 @@ class SoundCloudRepositoryTest {
 
     @Test
     fun `playlist by link`() = runTest {
-        val repo = SoundCloudRepository(FakeSource(tracks = listOf(track)))
+        val repo = SoundCloudRepository(FakeSource(tracks = listOf(track)), SoundCloudUnavailableTracker())
         val playlist = repo.fetchPlaylist("soundcloud.com/u/sets/mix?si=1").getOrThrow()
         assertThat(playlist.url).isEqualTo("https://soundcloud.com/u/sets/mix?si=1")
         assertThat(playlist.tracks).containsExactly(track)

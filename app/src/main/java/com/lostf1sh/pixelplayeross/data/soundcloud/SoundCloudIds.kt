@@ -39,6 +39,31 @@ internal object SoundCloudIds {
 
     fun songId(ref: String): Long = SONG_OFFSET + fnv1a(ref.lowercase()).mod(RANGE)
 
+    /**
+     * The row id for a song whose [id] is either a ref (`artist/track`) or an id already produced
+     * by [songId]. Same trap as `YouTubeIds.songRowId`: a `Song.id` is the stringified synthetic
+     * id, and hashing it a second time would store the library row under an id the playlist does
+     * not reference, so the playlist would open empty.
+     */
+    fun songRowId(id: String): Long {
+        val numeric = id.toLongOrNull()
+        return if (numeric != null && isSongId(numeric)) numeric else songId(id)
+    }
+
+    fun isSongId(id: Long): Boolean = id >= SONG_OFFSET && id < SONG_OFFSET + RANGE
+
+    /**
+     * The ref behind whatever URI the player is holding: the durable `soundcloud://a/b`, or the
+     * local proxy URL `http://127.0.0.1:<port>/soundcloud/a~b?t=...`. Null for anything else.
+     */
+    fun refOfPlaybackUri(uri: String): String? {
+        refOfUri(uri)?.let { return it }
+        val marker = "/soundcloud/"
+        val at = uri.indexOf(marker)
+        if (at < 0 || !uri.startsWith("http://127.0.0.1")) return null
+        return refOfProxyId(uri.substring(at + marker.length).substringBefore('?').substringBefore('/'))
+    }
+
     fun artistId(artistName: String): Long = ARTIST_OFFSET + fnv1a(artistName).mod(RANGE)
 
     fun albumId(albumName: String): Long = ALBUM_OFFSET + fnv1a(albumName).mod(RANGE)
@@ -81,6 +106,18 @@ internal object SoundCloudIds {
         return seg.size == 3 && seg[1].equals("sets", ignoreCase = true) &&
             SEGMENT.matches(seg[0]) && SEGMENT.matches(seg[2])
     }
+
+    /** An `on.soundcloud.com/<code>` share link (it redirects to the real track or playlist). */
+    fun isShortLink(link: String): Boolean {
+        val uri = runCatching { URI(link.trim().let { if ("://" in it) it else "https://$it" }) }.getOrNull()
+            ?: return false
+        if (uri.host?.lowercase() != "on.soundcloud.com") return false
+        val seg = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+        return seg.size == 1 && SEGMENT.matches(seg[0])
+    }
+
+    /** A link the playlist importer can start from: a `/sets/` link or a short share link. */
+    fun isImportableLink(link: String): Boolean = isPlaylistLink(link) || isShortLink(link)
 
     fun uriOf(ref: String): String = URI_PREFIX + ref
 

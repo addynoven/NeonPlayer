@@ -24,13 +24,15 @@ import javax.inject.Singleton
 
 enum class PlaylistImportSource {
     YOUTUBE,
-    SPOTIFY
+    SPOTIFY,
+    SOUNDCLOUD // NEON:
 }
 
 /** Playlist.source values for playlists created by an import. Other code reads these. */
 object ImportedPlaylistSources {
     const val YOUTUBE = "YOUTUBE"
     const val SPOTIFY = "SPOTIFY"
+    const val SOUNDCLOUD = "SOUNDCLOUD" // NEON:
 
     fun isImported(source: String): Boolean = PlaylistImportSource.entries.any { it.name == source }
 }
@@ -44,6 +46,7 @@ enum class PlaylistImportError {
     SPOTIFY_UNAVAILABLE,
     SPOTIFY_EMPTY,
     YOUTUBE_FAILED,
+    SOUNDCLOUD_FAILED, // NEON:
     NO_MATCHES,
     SAVE_FAILED,
     CANCELLED
@@ -80,7 +83,9 @@ data class PlaylistImportProgress(
     val retryTotal: Int = 0,
     val isDone: Boolean = false,
     val error: PlaylistImportError? = null,
-    val importedPlaylistId: String? = null
+    val importedPlaylistId: String? = null,
+    /** SoundCloud tracks left out because they cannot be played (Go+, blocked, deleted). */
+    val unavailable: List<com.lostf1sh.pixelplayeross.data.soundcloud.UnavailableTrack> = emptyList() // NEON:
 )
 
 /**
@@ -98,7 +103,9 @@ class PlaylistImportRepository @Inject constructor(
     private val spotifyRepository: SpotifyPlaylistRepository,
     private val youtubeMusicRepository: YouTubeMusicRepository,
     youtubeSearchSource: YouTubeTrackSearchSource,
-    private val playlistPreferencesRepository: PlaylistPreferencesRepository
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val soundCloudImporter: com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudPlaylistImporter, // NEON:
+    private val soundCloudLibrary: com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudLibrary // NEON:
 ) {
     /** YouTube first; a SoundCloud source could be appended here as a fallback. */
     private val resolver = TrackResolver(listOf(youtubeSearchSource))
@@ -135,6 +142,45 @@ class PlaylistImportRepository @Inject constructor(
             songs = playlist.songs,
             misses = emptyList()
         )
+    }
+
+    // NEON: SoundCloud import. No matching step; the work lives in data/soundcloud.
+    suspend fun importSoundCloud(link: String): Result<Playlist> {
+        val loaded = soundCloudImporter.load(
+            link = link,
+            onLoaded = { title, total -> mutate { it.copy(playlistTitle = title, totalTracks = total) } },
+            onChecked = { missing ->
+                mutate {
+                    it.copy(
+                        checkedTracks = it.checkedTracks + 1,
+                        matchedTracks = it.matchedTracks + if (missing == null) 1 else 0,
+                        unavailable = if (missing == null) it.unavailable else it.unavailable + missing
+                    )
+                }
+            }
+        ).getOrElse { error ->
+            Timber.w(error, "SoundCloud playlist import failed")
+            return fail(PlaylistImportError.SOUNDCLOUD_FAILED, error)
+        }
+        if (loaded.songs.isEmpty()) {
+            return fail(PlaylistImportError.NO_MATCHES, IllegalStateException("No playable SoundCloud tracks"))
+        }
+        soundCloudLibrary.saveSongs(loaded.songs).onFailure { error ->
+            Timber.e(error, "Could not save imported SoundCloud songs")
+            return fail(PlaylistImportError.SAVE_FAILED, error)
+        }
+        val created = playlistPreferencesRepository.createPlaylist(
+            name = loaded.title.ifBlank { "Imported playlist" },
+            songIds = loaded.songs.map { it.id },
+            source = PlaylistImportSource.SOUNDCLOUD.name
+        )
+        mutate {
+            it.copy(
+                isDone = true, error = null, importedPlaylistId = created.id,
+                matchedTracks = loaded.songs.size, unavailable = loaded.unavailable, currentTrack = null
+            )
+        }
+        return Result.success(created)
     }
 
     suspend fun importSpotify(link: String): Result<Playlist> {

@@ -1,5 +1,30 @@
 # SoundCloud support: plan
 
+**Status.** Phase 0 (foundation, PR 36) and **phase 1 (playback, library rows, search, import by
+link) are done** and wait for a build and a device test. **Phase 2 is next: Spotify fallback and
+offline downloads** (steps 4 and 5 below). Steps 1 to 3 below describe what phase 1 did.
+
+## Phase 1: what was wired (and where the hooks are)
+
+| Area | New (ours) | Upstream hook, all marked `// NEON:` |
+| --- | --- | --- |
+| Playback | `SoundCloudStreamProxy` (local relay `/soundcloud/artist~track`, range requests, expired-URL re-resolve through the base class), `SoundCloudUnavailableTracker`, `SoundCloudPlaybackNotices` | `DualPlayerEngine` (constructor param, the two scheme sets, two `when` branches), `MusicService.onPlayerError` (one line: toast why a track was skipped, once) |
+| Library rows | `SoundCloudSongs.kt` (`toSong`, `SoundCloudLibrary.saveSongs`, row id via `songRowId`) | `SourceType.SOUNDCLOUD = 8` and two mappings in `SongEntity.kt`, `SongSource.SOUNDCLOUD`, `SourceBadge` |
+| Search | `searchSoundCloudSongs` | `SearchStateHolder`: one constructor param, one parallel `async`, one `+` line. SoundCloud songs join YouTube results; the song row shows the badge |
+| Import | `SoundCloudPlaylistImporter`, `SoundCloudUnavailableSummary`, `strings_soundcloud.xml` | `PlaylistLinkDetector` (one branch), `PlaylistImportSource.SOUNDCLOUD`, `PlaylistImportRepository.importSoundCloud`, controller branch, dialog label/error/summary lines |
+
+Behaviour notes:
+- A Go+ (SNIP), blocked, deleted or HLS-only track makes the proxy answer 404, the player errors that item and
+  the existing `onPlayerError` skips to the next one; a toast says why, once per track. The tracker remembers
+  permanent failures for the run so they are not looked up again.
+- Import probes every track once (3 at a time, max 200 tracks). Unplayable ones are left out of the playlist and
+  listed in the summary with the reason; a network failure on a probe keeps the track.
+- `on.soundcloud.com/<code>` links are expanded with a HEAD request (OkHttp) and must land on a `/sets/` link.
+- Not done in phase 1: offline download of SoundCloud tracks (`CloudOfflineRepository.providerFor` and the
+  worker still ignore the scheme, so a SoundCloud song just has no download option that works), Spotify
+  fallback, HLS-only tracks, Library tab filtering by source.
+
+
 Step 1 (this PR) is the foundation: our own package `pp/data/soundcloud/`, no UI, no upstream
 file edited. `pp/` is `app/src/main/java/com/lostf1sh/pixelplayeross/`. Everything below keeps
 the additive-only rule: upstream edits are one-line `// NEON:` hooks.

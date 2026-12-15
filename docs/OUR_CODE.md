@@ -24,7 +24,8 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | --- | --- |
 | `pp/data/youtube/` | YouTube Music client (InnerTube and NewPipeExtractor), search, playlist cache, stream proxy, and the download resolver. |
 | `pp/presentation/youtube/` | YouTube dashboard and YouTube playlist screens with their ViewModels. |
-| `pp/data/soundcloud/` and `test/data/soundcloud/` | SoundCloud via NewPipeExtractor: search, playlist, stream resolution, ids and errors. Foundation only, not wired in yet (see `SOUNDCLOUD_PLAN.md`). |
+| `pp/data/soundcloud/` and `test/data/soundcloud/` | SoundCloud via NewPipeExtractor: search, playlist, stream resolution, ids and errors. Playback proxy, library rows, search, playlist import (see `SOUNDCLOUD_PLAN.md`). |
+| `pp/presentation/soundcloud/` and `res/values/strings_soundcloud.xml` | SoundCloud import summary list and strings. |
 | `pp/data/offline/OfflineAutoSaveManager.kt` | Keeps the songs a listener plays or favourites offline on their own, and trims the auto-saved ones. |
 | `pp/data/offline/OfflineTrackOrigin.kt` | Enum (`USER`, `FAVORITE`, `RECENT`) for why an offline file exists. `USER` files are never deleted automatically. |
 | `pp/data/model/SongSource.kt` | Source enum (local, YouTube, Navidrome, Jellyfin) behind the source badge. |
@@ -148,3 +149,14 @@ in our own files. The import needs no Room change.
 The hook lines in section 2 are not yet marked with `// NEON:`. Marking them is a follow-up
 task: once it is done, `git grep -n "NEON:"` lists every hook, and a conflict on a marked line is
 easy to find.
+
+## SoundCloud hook lines (all marked `// NEON:`)
+
+| Upstream file | Hook |
+| --- | --- |
+| `data/service/player/DualPlayerEngine.kt` | `soundcloud` scheme: constructor param, two scheme sets, two `when` branches |
+| `data/service/MusicService.kt` | one line in `onPlayerError`: say once why a SoundCloud track was skipped |
+| `data/database/SongEntity.kt` | `SourceType.SOUNDCLOUD`, URI mapping, `toSong` mapping |
+| `data/model/SongSource.kt`, `presentation/components/SourceBadge.kt` | enum value and badge label |
+| `presentation/viewmodel/SearchStateHolder.kt` | SoundCloud results next to YouTube (+ `SearchStateHolderTest` constructor argument) |
+| `data/playlist/PlaylistLinkDetector.kt`, `PlaylistImportRepository.kt`, `presentation/playlistimport/PlaylistImportController.kt`, `PlaylistImportDialog.kt` | detect and import SoundCloud playlists, show unavailable tracks |

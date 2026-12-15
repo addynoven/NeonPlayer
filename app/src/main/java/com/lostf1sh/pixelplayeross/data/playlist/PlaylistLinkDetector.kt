@@ -19,6 +19,8 @@ object PlaylistLinkDetector {
         val text = input.trim()
         if (text.isEmpty()) return null
         return when {
+            text.contains("soundcloud.com", ignoreCase = true) -> // NEON:
+                PlaylistImportSource.SOUNDCLOUD.takeIf { com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudIds.isImportableLink(text) }
             text.contains("spotify", ignoreCase = true) -> spotify(text)
             text.contains("youtube.com", ignoreCase = true) ||
                 text.contains("youtu.be", ignoreCase = true) -> youtube(text)

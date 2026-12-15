@@ -37,6 +37,7 @@ class PlaylistImportController(
             val result = when (source) {
                 PlaylistImportSource.YOUTUBE -> repository.importYouTube(trimmed)
                 PlaylistImportSource.SPOTIFY -> repository.importSpotify(trimmed)
+                PlaylistImportSource.SOUNDCLOUD -> repository.importSoundCloud(trimmed) // NEON:
             }
             result.onFailure { error -> Timber.w(error, "Playlist import ended with an error (%s)", source) }
         }

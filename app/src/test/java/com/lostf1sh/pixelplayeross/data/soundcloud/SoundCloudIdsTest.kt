@@ -79,4 +79,36 @@ class SoundCloudIdsTest {
         assertThat(SoundCloudIds.isPlaylistLink("https://soundcloud.com/user/sets")).isFalse()
         assertThat(SoundCloudIds.isPlaylistLink("https://example.com/user/sets/mix")).isFalse()
     }
+
+    @Test
+    fun `song row id round trips and is never hashed twice`() {
+        // A Song.id is the stringified synthetic id. Hashing it again put YouTube rows under ids
+        // the playlist did not reference (the empty playlist bug).
+        val id = SoundCloudIds.songId("artist/track")
+        assertThat(SoundCloudIds.songRowId(id.toString())).isEqualTo(id)
+        assertThat(SoundCloudIds.songRowId("artist/track")).isEqualTo(id)
+        assertThat(SoundCloudIds.songRowId("Artist/Track")).isEqualTo(id)
+        assertThat(SoundCloudIds.isSongId(id)).isTrue()
+        assertThat(SoundCloudIds.isSongId(7_000_000_000_001L)).isFalse()
+    }
+
+    @Test
+    fun `playback uri gives the ref from durable and proxy forms`() {
+        assertThat(SoundCloudIds.refOfPlaybackUri("soundcloud://a/b")).isEqualTo("a/b")
+        assertThat(SoundCloudIds.refOfPlaybackUri("http://127.0.0.1:5123/soundcloud/a~b?t=abc")).isEqualTo("a/b")
+        assertThat(SoundCloudIds.refOfPlaybackUri("http://example.com/soundcloud/a~b")).isNull()
+        assertThat(SoundCloudIds.refOfPlaybackUri("youtube://dQw4w9WgXcQ")).isNull()
+        assertThat(SoundCloudIds.refOfPlaybackUri("content://media/1")).isNull()
+    }
+
+    @Test
+    fun `short links and importable links`() {
+        assertThat(SoundCloudIds.isShortLink("https://on.soundcloud.com/AbC123xyz")).isTrue()
+        assertThat(SoundCloudIds.isShortLink("on.soundcloud.com/AbC123xyz")).isTrue()
+        assertThat(SoundCloudIds.isShortLink("https://on.soundcloud.com/")).isFalse()
+        assertThat(SoundCloudIds.isShortLink("https://soundcloud.com/a/b")).isFalse()
+        assertThat(SoundCloudIds.isImportableLink("https://soundcloud.com/u/sets/x")).isTrue()
+        assertThat(SoundCloudIds.isImportableLink("https://on.soundcloud.com/AbC")).isTrue()
+        assertThat(SoundCloudIds.isImportableLink("https://soundcloud.com/u/track")).isFalse()
+    }
 }

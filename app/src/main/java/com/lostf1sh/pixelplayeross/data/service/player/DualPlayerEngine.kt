@@ -260,6 +260,7 @@ class DualPlayerEngine @Inject constructor(
     private val navidromeStreamProxy: NavidromeStreamProxy,
     private val jellyfinStreamProxy: com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinStreamProxy,
     private val youtubeStreamProxy: com.lostf1sh.pixelplayeross.data.youtube.YouTubeStreamProxy,
+    private val soundCloudStreamProxy: com.lostf1sh.pixelplayeross.data.soundcloud.SoundCloudStreamProxy, // NEON:
     private val cloudOfflineRepository: CloudOfflineRepository,
     private val equalizerManager: EqualizerManager
 ) {
@@ -273,8 +274,8 @@ class DualPlayerEngine @Inject constructor(
         private const val POST_TRANSITION_OFFLOAD_GUARD_MS = 2_000L
         private const val MAX_AUXILIARY_TIMELINE_ITEMS = QueueWindowPolicy.MAX_AUXILIARY_TIMELINE_ITEMS
         private val LOCAL_MEDIA_SCHEMES = setOf("content", "file", "android.resource")
-        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "navidrome", "jellyfin", "youtube")
-        private val CLOUD_PROXY_SCHEMES = setOf("navidrome", "jellyfin", "youtube")
+        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "navidrome", "jellyfin", "youtube", "soundcloud") // NEON:
+        private val CLOUD_PROXY_SCHEMES = setOf("navidrome", "jellyfin", "youtube", "soundcloud") // NEON:
     }
 
     data class TransitionTarget(
@@ -1304,6 +1305,7 @@ class DualPlayerEngine @Inject constructor(
             "youtube" -> youtubeStreamProxy
                 .takeIf { it.isReady() }
                 ?.resolveYouTubeUri(uriString)
+            "soundcloud" -> soundCloudStreamProxy.takeIf { it.isReady() }?.resolveSoundCloudUri(uriString) // NEON:
             else -> null
         }
         return proxyUrl?.let(Uri::parse)
@@ -1503,6 +1505,7 @@ class DualPlayerEngine @Inject constructor(
                     "navidrome" -> resolveNavidromeUriAsync(uriString)
                     "jellyfin" -> resolveJellyfinUriAsync(uriString)
                     "youtube" -> resolveYouTubeUriAsync(uriString)
+                    "soundcloud" -> soundCloudStreamProxy.resolveForEngine(uriString) // NEON:
                     else -> null
                 }
             },

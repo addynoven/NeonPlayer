@@ -23,12 +23,14 @@ object SourceType {
     const val NAVIDROME = 5
     const val JELLYFIN = 6
     const val YOUTUBE = 7
+    const val SOUNDCLOUD = 8 // NEON:
 
     /** Derive source type from a content URI string (fallback for migration / conversion). */
     fun fromContentUri(uri: String): Int = when {
         uri.startsWith("navidrome://") -> NAVIDROME
         uri.startsWith("jellyfin://") -> JELLYFIN
         uri.startsWith("youtube://") -> YOUTUBE
+        uri.startsWith("soundcloud://") -> SOUNDCLOUD // NEON:
         else -> LOCAL
     }
 }
@@ -144,6 +146,7 @@ private fun SongEntity.toSongInternal(artists: List<ArtistRef>): Song {
             SourceType.NAVIDROME -> SongSource.NAVIDROME
             SourceType.JELLYFIN -> SongSource.JELLYFIN
             SourceType.YOUTUBE -> SongSource.YOUTUBE
+            SourceType.SOUNDCLOUD -> SongSource.SOUNDCLOUD // NEON:
             else -> SongSource.LOCAL
         },
         mimeType = this.mimeType,

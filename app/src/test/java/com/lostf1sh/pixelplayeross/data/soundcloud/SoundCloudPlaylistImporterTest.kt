@@ -1,0 +1,65 @@
+package com.lostf1sh.pixelplayeross.data.soundcloud
+
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Test
+import org.schabi.newpipe.extractor.exceptions.GeographicRestrictionException
+import org.schabi.newpipe.extractor.exceptions.SoundCloudGoPlusContentException
+import java.io.IOException
+
+class SoundCloudPlaylistImporterTest {
+
+    private fun track(name: String) =
+        SoundCloudTrack("u/$name", name, "U", 1000, "https://soundcloud.com/u/$name", null)
+
+    private fun importer(
+        tracks: List<SoundCloudTrack>,
+        streams: (String) -> List<SoundCloudAudioStream>
+    ): SoundCloudPlaylistImporter {
+        val source = object : SoundCloudSource {
+            override fun search(query: String) = emptyList<SoundCloudTrack>()
+            override fun playlist(url: String, maxItems: Int) = SoundCloudPlaylist(url, "Mix", "owner", null, tracks)
+            override fun audioStreams(trackUrl: String) = streams(trackUrl.substringAfterLast('/'))
+        }
+        return SoundCloudPlaylistImporter(SoundCloudRepository(source, SoundCloudUnavailableTracker()))
+    }
+
+    private val ok = listOf(SoundCloudAudioStream("https://cdn/x", SoundCloudDelivery.PROGRESSIVE, 128))
+
+    @Test
+    fun `playable tracks are kept and go plus blocked and hls only are reported`() = runTest {
+        val importer = importer(listOf(track("free"), track("goplus"), track("blocked"), track("hls"), track("flaky"))) { name ->
+            when (name) {
+                "goplus" -> throw SoundCloudGoPlusContentException()
+                "blocked" -> throw GeographicRestrictionException("no")
+                "hls" -> listOf(SoundCloudAudioStream("https://cdn/h", SoundCloudDelivery.HLS, 160))
+                "flaky" -> throw IOException("offline")
+                else -> ok
+            }
+        }
+        val checks = java.util.Collections.synchronizedList(mutableListOf<UnavailableTrack?>())
+        var loaded: Pair<String, Int>? = null
+        val result = importer.load(
+            "https://soundcloud.com/u/sets/mix",
+            onLoaded = { t, n -> loaded = t to n },
+            onChecked = { checks += it }
+        ).getOrThrow()
+
+        assertThat(loaded).isEqualTo("Mix" to 5)
+        assertThat(checks).hasSize(5)
+        // A network blip must not drop a track from the playlist.
+        assertThat(result.songs.map { it.title }).containsExactly("free", "flaky").inOrder()
+        assertThat(result.unavailable.map { it.title to it.reason }).containsExactly(
+            "goplus" to SoundCloudUnavailableReason.GO_PLUS,
+            "blocked" to SoundCloudUnavailableReason.GEO_BLOCKED,
+            "hls" to SoundCloudUnavailableReason.NO_STREAM
+        ).inOrder()
+        assertThat(result.songs.first().contentUriString).isEqualTo("soundcloud://u/free")
+    }
+
+    @Test
+    fun `not a playlist link is a typed failure`() = runTest {
+        val result = importer(emptyList()) { ok }.load("https://soundcloud.com/u/track", { _, _ -> }, { })
+        assertThat(result.exceptionOrNull()).isInstanceOf(SoundCloudError.InvalidLink::class.java)
+    }
+}
