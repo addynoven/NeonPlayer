@@ -1,7 +1,7 @@
 # NeonPlayer
 
 <p align="center">
-  <img src="assets/PixelPlayerOSS.svg" alt="App Icon" height="200"/>
+  <img src="assets/neonplayer-logo.png" alt="NeonPlayer logo: a ghost wearing headphones" height="160"/>
 </p>
 
 NeonPlayer is an Android music player that plays your local files and also streams and
@@ -10,6 +10,23 @@ playlist in your library. It is built and maintained by
 [@addynoven](https://github.com/addynoven) as a GPL-3.0 fork of
 [PixelPlayerOSS](https://github.com/PixelPlayerHQ/PixelPlayerOSS), and it keeps
 merging in new upstream releases. It needs Android 11 (API 30) or newer.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/01-home.png" width="180" alt="Home"/><br/>Home</td>
+    <td align="center" valign="top"><img src="docs/screenshots/02-library.png" width="180" alt="Library"/><br/>Library</td>
+    <td align="center" valign="top"><img src="docs/screenshots/03-search.png" width="180" alt="Search"/><br/>Search local and YouTube Music</td>
+    <td align="center" valign="top"><img src="docs/screenshots/04-player.png" width="180" alt="Player"/><br/>Player</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/05-import-playlist.png" width="180" alt="Import playlist"/><br/>Import a playlist link</td>
+    <td align="center" valign="top"><img src="docs/screenshots/06-settings-library.png" width="180" alt="Library settings"/><br/>Library settings</td>
+    <td align="center" valign="top"><img src="docs/screenshots/07-settings-playback.png" width="180" alt="Playback settings"/><br/>Playback settings</td>
+    <td></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -77,7 +94,7 @@ Limits to expect:
 
 | Setting | Where | Default | Effect |
 | --- | --- | --- | --- |
-| Hide voice messages and system sounds | Library | On | Skips WhatsApp and Telegram voice notes, ringtones, alarms and call recordings when scanning local audio |
+| Hide voice messages and system sounds | Music Management > Filtering | On | Skips WhatsApp and Telegram voice notes, ringtones, alarms and call recordings when scanning local audio |
 | Remember position per song | Playback | On | Saves your position every 5 seconds and seeks back when the song starts again. Positions under 5 s, within the last 10 s, or (for songs under 8 minutes) past 90 % are ignored |
 | Incognito mode | Playback | Off | Stops recording history, stats, scrobbles, resume positions and search history. Playback is unchanged. An "Incognito" pill shows while on; tap it to turn it off |
 
