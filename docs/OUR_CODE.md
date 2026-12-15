@@ -60,6 +60,13 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/data/discord/` (gateway, presence, auth, external assets, controller, `DiscordAuthCallbackActivity.kt`), `test/data/discord/` | Discord Rich Presence ported from Metrolist: OAuth2 PKCE sign-in, gateway over OkHttp, throttled presence. Driven by the `ResumeTracker` player hooks. |
 | `pp/presentation/neon/NeonScrobbleAccounts.kt`, `app/src/main/res/values/strings_neon_scrobble.xml` | One Accounts card for Last.fm and Discord (our own Material 3 card, sign-in dialog). |
 | `docs/NOTICE-metrolist.md`, `docs/LASTFM_DISCORD_SETUP.md` | Which files are ported from Metrolist (GPL-3.0), and the keys the owner must supply. |
+||||||| ee8c73816
+| `pp/data/canvas/`, `pp/data/canvas/spotify/` | Canvas (looping artwork video behind the player), ported from Metrolist: Apple Music animated covers, Spotify Canvas, OkHttp wrapper and the repository that tries the sources. See `docs/NOTICE-metrolist.md`. |
+| `pp/data/youtube/filter/` | Explicit-only, SFW and hide-AI filters for YouTube search, ported from Metrolist: flag parser, AI blocklist and the filter service. |
+| `pp/data/neon/NeonContentSettings.kt` | Switches for Canvas and the YouTube filters (SharedPreferences `neon_content_settings`, all default off). |
+| `pp/presentation/neon/NeonCanvasBackdrop.kt`, `pp/presentation/neon/NeonContentSettingsItems.kt`, `app/src/main/res/layout/neon_canvas_player_view.xml`, `app/src/main/res/values/strings_neon_content.xml` | Canvas view (muted looping ExoPlayer on a TextureView) and the four settings switches. |
+| `test/data/canvas/`, `test/data/youtube/filter/`, `app/src/test/resources/canvas/`, `app/src/test/resources/youtube/` | Tests for the above with captured Apple Music, Spotify-index and YouTube Music responses. |
+| `docs/NOTICE-metrolist.md` | Licence notice listing every file ported from Metrolist. |
 
 ## 2. Upstream files we edit
 
@@ -101,6 +108,10 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `presentation/screens/LibraryEmptyState.kt` | 6 | Empty state for the History tab. |
 | `presentation/screens/LibraryPlaybackAwareSongItem.kt` | 69 | Library row: loading indicator and source badge. |
 | `presentation/screens/SearchScreen.kt` | 190 | Shows YouTube songs and playlists in search results. Heavy edit. |
+| `data/youtube/YouTubeMusicRepository.kt` (hook) | 6 | NEON: `searchSongs` passes results through `YouTubeContentFilter` (built lazily in the repository so the constructor is unchanged). |
+| `presentation/components/player/FullPlayerContent.kt` (hook) | 1 | NEON: one line draws `NeonCanvasBackdrop` behind the full player. |
+| `presentation/screens/SettingsCategoryScreen.kt` (hook) | 1 | NEON: one line adds `NeonContentSettingsItems` to the Playback category. |
+| `app/build.gradle.kts`, `gradle/libs.versions.toml` (hook) | 1 each | NEON: adds `media3-exoplayer-hls` so Canvas can play Apple Music HLS clips. |
 | `presentation/screens/CloudDownloadsScreen.kt` | 164 | Shows YouTube downloads in the downloads screen. Heavy edit. |
 | `presentation/viewmodel/PlayerViewModel.kt` | 179 | Plays YouTube tracks and queues YouTube playlists. Heavy edit. |
 | `presentation/viewmodel/SearchStateHolder.kt` | 87 | Search state for YouTube results and their loading and error states. |
