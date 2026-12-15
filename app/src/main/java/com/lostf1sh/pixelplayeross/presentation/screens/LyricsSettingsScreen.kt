@@ -323,6 +323,9 @@ fun LyricsSettingsScreen(
                     )
                 }
             }
+            item(key = "neon_lyrics") { // NEON: Metrolist lyrics sources and translation
+                com.lostf1sh.pixelplayeross.presentation.neon.NeonLyricsSettingsSection()
+            }
         }
 
         CollapsibleCommonTopBar(

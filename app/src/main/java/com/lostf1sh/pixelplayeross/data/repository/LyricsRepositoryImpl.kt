@@ -390,7 +390,7 @@ class LyricsRepositoryImpl @Inject constructor(
         }
 
         val remoteLyricsEnabled = isExternalLyricsEnabled()
-        val fetchFromApi: Pair<String, suspend () -> Lyrics?> = "API" to { fetchLyricsFromAPI(song) }
+        val fetchFromApi: Pair<String, suspend () -> Lyrics?> = "API" to { fetchLyricsFromAPI(song) ?: com.lostf1sh.pixelplayeross.data.network.lyrics.NeonExternalLyrics.fetchAfterLrcLib(song, lyricsDao, okHttpClient) } // NEON: KuGou, Limusic after LRCLIB
         val fetchFromEmbedded: Pair<String, suspend () -> Lyrics?> = "Embedded" to { loadEmbeddedLyricsFromMetadata(song) }
         val fetchFromLocal: Pair<String, suspend () -> Lyrics?> = "Local" to { findLocalLyricsFile(song) }
 
@@ -451,6 +451,10 @@ class LyricsRepositoryImpl @Inject constructor(
             Timber.tag(TAG).d("===== LOADED LYRICS FROM JSON DISK CACHE =====")
             return@withContext cachedJson
         }
+
+        // NEON: Metrolist sources that rank before LRCLIB (BetterLyrics, SimpMusic)
+        com.lostf1sh.pixelplayeross.data.network.lyrics.NeonExternalLyrics
+            .fetchBeforeLrcLib(song, lyricsDao, okHttpClient)?.let { return@withContext it }
 
         val currentTime = System.currentTimeMillis()
         val delayNeeded = calculateApiDelay("lrclib", currentTime)
