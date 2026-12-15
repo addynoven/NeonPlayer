@@ -93,8 +93,7 @@ fun PlaylistCreationTypeDialog(
     onDismiss: () -> Unit,
     onManualSelected: () -> Unit,
     onSmartMixSelected: () -> Unit,
-    onYouTubeImportSelected: () -> Unit = {}, // NEON:
-    onSpotifyImportSelected: () -> Unit = {} // NEON:
+    onImportSelected: () -> Unit = {} // NEON:
 ) {
     if (!visible) return
 
@@ -179,11 +178,8 @@ fun PlaylistCreationTypeDialog(
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                 )
 
-                // NEON: YouTube and Spotify playlist import entry cards
-                NeonPlaylistImportModeCards(
-                    onYouTubeSelected = onYouTubeImportSelected,
-                    onSpotifySelected = onSpotifyImportSelected
-                )
+                // NEON: playlist import entry (YouTube or Spotify, detected from the link)
+                NeonPlaylistImportModeCards(onImportSelected = onImportSelected)
             }
         }
     }
