@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -62,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,10 +94,15 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.ui.theme.LocalShowScrollbar
 import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+
+/** Keystrokes are debounced before a YouTube search goes to the network. */
+private const val YOUTUBE_SEARCH_DEBOUNCE_MS = 500L
 
 @OptIn(UnstableApi::class)
 @ExperimentalMaterial3Api
@@ -293,6 +300,13 @@ fun SongPickerSelectionPane(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
+
+    /** When on, the search field queries YouTube instead of the library: the "build a
+     * playlist straight from YouTube" path. Selections are saved to the library on tap so
+     * the playlist keeps resolving later. */
+    var youtubeMode by remember { mutableStateOf(false) }
+    var youtubeResults by remember { mutableStateOf<List<Song>?>(null) }
+    val youtubeScope = rememberCoroutineScope()
     val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
     
     val pagedSongs = playerViewModel.playlistPickerSongs.collectAsLazyPagingItems()
@@ -349,20 +363,67 @@ fun SongPickerSelectionPane(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (!youtubeMode) {
+                FilterChip(
+                    selected = favoritesOnly,
+                    onClick = { favoritesOnly = !favoritesOnly },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.song_picker_filter_favorites),
+                            fontFamily = RoundedSans,
+                            fontWeight = if (favoritesOnly) FontWeight.Bold else FontWeight.Medium
+                        )
+                    },
+                    shape = if (favoritesOnly) ShapeCache.smooth12 else ShapeCache.smoothPill,
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = favoritesOnly,
+                        borderColor = Color.Transparent,
+                        selectedBorderColor = Color.Transparent,
+                        borderWidth = 0.dp,
+                        selectedBorderWidth = 0.dp
+                    ),
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(
+                                if (favoritesOnly) R.drawable.round_favorite_24
+                                else R.drawable.round_favorite_border_24
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize)
+                        )
+                    }
+                )
+            }
+
             FilterChip(
-                selected = favoritesOnly,
-                onClick = { favoritesOnly = !favoritesOnly },
+                selected = youtubeMode,
+                onClick = {
+                    youtubeMode = !youtubeMode
+                    if (youtubeMode) {
+                        favoritesOnly = false
+                        youtubeResults = null
+                    }
+                },
                 label = {
                     Text(
-                        text = stringResource(R.string.song_picker_filter_favorites),
+                        text = stringResource(R.string.song_picker_youtube_chip),
                         fontFamily = RoundedSans,
-                        fontWeight = if (favoritesOnly) FontWeight.Bold else FontWeight.Medium
+                        fontWeight = if (youtubeMode) FontWeight.Bold else FontWeight.Medium
                     )
                 },
-                shape = if (favoritesOnly) ShapeCache.smooth12 else ShapeCache.smoothPill,
+                shape = if (youtubeMode) ShapeCache.smooth12 else ShapeCache.smoothPill,
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
-                    selected = favoritesOnly,
+                    selected = youtubeMode,
                     borderColor = Color.Transparent,
                     selectedBorderColor = Color.Transparent,
                     borderWidth = 0.dp,
@@ -378,10 +439,7 @@ fun SongPickerSelectionPane(
                 ),
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(
-                            if (favoritesOnly) R.drawable.round_favorite_24
-                            else R.drawable.round_favorite_border_24
-                        ),
+                        imageVector = Icons.Rounded.SmartDisplay,
                         contentDescription = null,
                         modifier = Modifier.size(FilterChipDefaults.IconSize)
                     )
@@ -389,7 +447,37 @@ fun SongPickerSelectionPane(
             )
         }
 
-        when {
+        if (youtubeMode) {
+            LaunchedEffect(searchQuery) {
+                if (searchQuery.isBlank()) {
+                    youtubeResults = null
+                } else {
+                    // Debounced: every keystroke is a network round trip otherwise.
+                    delay(YOUTUBE_SEARCH_DEBOUNCE_MS)
+                    val query = searchQuery
+                    youtubeResults = null
+                    youtubeResults = playerViewModel.searchYouTubeSongs(query)
+                }
+            }
+            SongPickerList(
+                filteredSongs = youtubeResults.orEmpty().toImmutableList(),
+                isLoading = searchQuery.isNotBlank() && youtubeResults == null,
+                selectedSongIds = selectedSongIds,
+                albumShape = albumShape,
+                searchQuery = searchQuery,
+                emptyTitleRes = R.string.song_picker_youtube_empty_title,
+                emptySubtitleRes = R.string.song_picker_youtube_empty_subtitle,
+                modifier = Modifier.weight(1f),
+                contentPadding = contentPadding,
+                onSelectionChange = { song, selected ->
+                    if (selected) {
+                        // Saved immediately: the playlist stores ids, and ids only resolve
+                        // for songs the library knows. Upserting twice is harmless.
+                        playerViewModel.saveYouTubeSongsToLibrary(listOf(song))
+                    }
+                }
+            )
+        } else when {
             searchQuery.isNotBlank() -> {
                 val displayed = remember(searchResults, favoritesOnly, favoriteIds) {
                     val results = searchResults ?: emptyList()
@@ -604,15 +692,17 @@ fun SongPickerPagingList(
 private fun SongPickerRow(
     song: Song,
     selectedSongIds: MutableMap<String, Boolean>,
-    albumShape: androidx.compose.ui.graphics.Shape
+    albumShape: androidx.compose.ui.graphics.Shape,
+    onSelectionChange: ((Song, Boolean) -> Unit)? = null
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .clip(CircleShape)
             .clickable {
-                val currentSelection = selectedSongIds[song.id] ?: false
-                selectedSongIds[song.id] = !currentSelection
+                val newSelection = !(selectedSongIds[song.id] ?: false)
+                selectedSongIds[song.id] = newSelection
+                onSelectionChange?.invoke(song, newSelection)
             }
             .background(
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -625,6 +715,7 @@ private fun SongPickerRow(
             checked = selectedSongIds[song.id] ?: false,
             onCheckedChange = { isChecked ->
                 selectedSongIds[song.id] = isChecked
+                onSelectionChange?.invoke(song, isChecked)
             }
         )
         Box(
@@ -788,7 +879,10 @@ fun SongPickerList(
     albumShape: androidx.compose.ui.graphics.Shape,
     searchQuery: String = "",
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = 100.dp, top = 20.dp)
+    contentPadding: PaddingValues = PaddingValues(bottom = 100.dp, top = 20.dp),
+    emptyTitleRes: Int? = null,
+    emptySubtitleRes: Int? = null,
+    onSelectionChange: ((Song, Boolean) -> Unit)? = null
 ) {
     if (isLoading) {
         Box(
@@ -833,15 +927,24 @@ fun SongPickerList(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = if (searchQuery.isNotBlank())
-                            stringResource(R.string.search_no_results_for_query, searchQuery)
-                        else
-                            stringResource(R.string.search_no_results_found),
+                        text = when {
+                            emptyTitleRes != null -> stringResource(emptyTitleRes)
+                            searchQuery.isNotBlank() -> stringResource(R.string.search_no_results_for_query, searchQuery)
+                            else -> stringResource(R.string.search_no_results_found)
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         fontFamily = RoundedSans,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
+                    if (emptySubtitleRes != null) {
+                        Text(
+                            text = stringResource(emptySubtitleRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -866,7 +969,8 @@ fun SongPickerList(
                     SongPickerRow(
                         song = song,
                         selectedSongIds = selectedSongIds,
-                        albumShape = albumShape
+                        albumShape = albumShape,
+                        onSelectionChange = onSelectionChange
                     )
                 }
             }

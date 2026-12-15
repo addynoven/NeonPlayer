@@ -33,6 +33,9 @@
     <string name="song_picker_action_add">Add</string>
     <string name="song_picker_search_label">Search or filter songs…</string>
     <string name="song_picker_filter_favorites">Liked</string>
+    <string name="song_picker_youtube_chip">YouTube</string>
+    <string name="song_picker_youtube_empty_title">Search YouTube to add songs</string>
+    <string name="song_picker_youtube_empty_subtitle">Results come straight from YouTube and stream when played.</string>
     <string name="song_picker_error_load_failed">Failed to load songs</string>
     <string name="song_picker_load_more">Load more</string>
 

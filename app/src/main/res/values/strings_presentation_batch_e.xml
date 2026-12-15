@@ -43,6 +43,26 @@
     <string name="presentation_batch_e_create_playlist_subtitle">Choose the creation flow.</string>
     <string name="presentation_batch_e_creation_mode_manual">Manual</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">Design artwork, icon, shape and pick songs yourself.</string>
+    <string name="presentation_batch_e_creation_mode_youtube">Import YouTube playlist</string>
+    <string name="presentation_batch_e_creation_mode_youtube_subtitle">Paste a playlist link; tracks stream from YouTube.</string>
+    <string name="presentation_batch_e_creation_mode_spotify">Import Spotify playlist</string>
+    <string name="presentation_batch_e_creation_mode_spotify_subtitle">Paste a playlist link; every song is matched to a YouTube source.</string>
+
+    <string name="playlist_import_title">Import playlist</string>
+    <string name="playlist_import_subtitle">Paste a YouTube or Spotify playlist link.</string>
+    <string name="playlist_import_link_label">Playlist link</string>
+    <string name="playlist_import_link_placeholder_youtube">youtube.com/playlist?list=…</string>
+    <string name="playlist_import_link_placeholder_spotify">open.spotify.com/playlist/…</string>
+    <string name="playlist_import_action">Import</string>
+    <string name="playlist_import_cancel">Cancel</string>
+    <string name="playlist_import_running">Importing “%1$s”…</string>
+    <string name="playlist_import_preparing">Preparing import…</string>
+    <string name="playlist_import_resolved_count">%1$d of %2$d tracks resolved</string>
+    <string name="playlist_import_background">Keep in background</string>
+    <string name="playlist_import_success">Playlist imported</string>
+    <string name="playlist_import_success_detail">“%1$s” is now in your library.</string>
+    <string name="playlist_import_failed">Import failed</string>
+    <string name="playlist_import_done">Done</string>
 
     <string name="presentation_batch_e_reset_presets_title">Reset presets</string>
     <string name="presentation_batch_e_reset_presets_message">This will restore the default preset order and visibility. Continue?</string>

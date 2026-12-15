@@ -542,9 +542,20 @@ class PlaylistsModuleHandler @Inject constructor(
         private const val TAG = "PlaylistsModuleHandler"
         private const val PENDING_RESTORE_FILE_NAME = "pending_playlists_restore.json"
 
-        /** Playlist sources that are backed up. Cloud-sourced playlists are excluded. */
+        /**
+         * Playlist sources that are backed up. Cloud-sourced playlists are excluded,
+         * but locally stored playlists that were imported from YouTube or Spotify are
+         * included: they live in the Room database like LOCAL playlists and hold ids
+         * the library knows how to resolve.
+         */
         private fun isBackedUpPlaylistSource(source: String): Boolean =
-            source == "LOCAL" || isSmartPlaylistSource(source)
+            source == "LOCAL" ||
+                source == IMPORTED_YOUTUBE_SOURCE ||
+                source == IMPORTED_SPOTIFY_SOURCE ||
+                isSmartPlaylistSource(source)
+
+        private const val IMPORTED_YOUTUBE_SOURCE = "YOUTUBE"
+        private const val IMPORTED_SPOTIFY_SOURCE = "SPOTIFY"
 
         const val LEGACY_USER_PLAYLISTS_KEY = "user_playlists_json_v1"
         const val LEGACY_PLAYLIST_ORDER_MODES_KEY = "playlist_song_order_modes"

@@ -175,6 +175,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.MultiSelectionBottomS
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistMultiSelectionBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DeletePlaylistsConfirmationDialog
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistCreationTypeDialog
+import com.lostf1sh.pixelplayeross.presentation.components.ImportPlaylistDialog
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SelectionActionRow
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SelectionCountPill
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemePair
@@ -408,6 +409,7 @@ fun LibraryScreen(
     }.collectAsStateWithLifecycle(initialValue = false)
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
+    var showPlaylistImportDialog by remember { mutableStateOf(false) }
 
     val m3uImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1839,6 +1841,33 @@ fun LibraryScreen(
         onSmartMixSelected = {
             showPlaylistCreationTypeDialog = false
             smartMixViewModel.open(SmartMixTarget.Library)
+        },
+        onYouTubeImportSelected = {
+            showPlaylistCreationTypeDialog = false
+            playlistViewModel.dismissPlaylistImport()
+            showPlaylistImportDialog = true
+        },
+        onSpotifyImportSelected = {
+            showPlaylistCreationTypeDialog = false
+            playlistViewModel.dismissPlaylistImport()
+            showPlaylistImportDialog = true
+        }
+    )
+
+    ImportPlaylistDialog(
+        visible = showPlaylistImportDialog,
+        progress = playlistViewModel.playlistImportProgress.collectAsStateWithLifecycle().value,
+        onDismiss = {
+            showPlaylistImportDialog = false
+            playlistViewModel.dismissPlaylistImport()
+        },
+        onImportClick = { source, link ->
+            when (source) {
+                com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource.YOUTUBE ->
+                    playlistViewModel.importYouTubePlaylist(link)
+                com.lostf1sh.pixelplayeross.data.playlist.PlaylistImportSource.SPOTIFY ->
+                    playlistViewModel.importSpotifyPlaylist(link)
+            }
         }
     )
 
