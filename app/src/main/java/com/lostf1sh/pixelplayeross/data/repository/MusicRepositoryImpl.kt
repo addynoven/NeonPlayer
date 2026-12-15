@@ -714,6 +714,7 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addSearchHistoryItem(query: String) {
+        if (!com.lostf1sh.pixelplayeross.data.neon.IncognitoGate.canRecord()) return // NEON: incognito
         withContext(Dispatchers.IO) {
             searchHistoryDao.deleteByQuery(query)
             searchHistoryDao.insert(SearchHistoryEntity(query = query, timestamp = System.currentTimeMillis()))

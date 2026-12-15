@@ -688,6 +688,8 @@ class MainActivity : ComponentActivity() {
             if (canShowLoadingIndicator) {
                 LoadingOverlay(syncProgress)
             }
+
+            com.lostf1sh.pixelplayeross.presentation.neon.NeonIncognitoBadge() // NEON: incognito indicator
         }
     }
 

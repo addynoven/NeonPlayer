@@ -53,6 +53,7 @@ class ScrobbleManager @Inject constructor(
         listenedMs: Long,
         trackDurationMs: Long
     ) {
+        if (!com.lostf1sh.pixelplayeross.data.neon.IncognitoGate.canRecord()) return // NEON: incognito
         if (!listenBrainzRepository.hasToken()) return
         if (!meetsListenThreshold(listenedMs, trackDurationMs)) return
         scope.launch {
@@ -62,6 +63,7 @@ class ScrobbleManager @Inject constructor(
     }
 
     fun onPlayingNow(songId: String) {
+        if (!com.lostf1sh.pixelplayeross.data.neon.IncognitoGate.canRecord()) return // NEON: incognito
         if (!listenBrainzRepository.isAuthorized()) return
         val now = SystemClock.elapsedRealtime()
         synchronized(this) {
