@@ -14,7 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.neon.NeonSettings
@@ -56,13 +56,13 @@ fun NeonJunkFilterSetting(modifier: Modifier = Modifier) {
 @Composable
 fun NeonPlaybackSettings() {
     val vm: NeonSettingsViewModel = hiltViewModel()
-    val remember by NeonSettings.rememberPosition.collectAsState()
+    val remembered by NeonSettings.rememberPosition.collectAsState()
     val incognito by NeonSettings.incognito.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SwitchSettingItem(
             title = stringResource(R.string.neon_resume_title),
             subtitle = stringResource(R.string.neon_resume_subtitle),
-            checked = remember,
+            checked = remembered,
             onCheckedChange = vm::setRememberPosition,
             leadingIcon = { Icon(Icons.Outlined.History, null, tint = MaterialTheme.colorScheme.secondary) }
         )
