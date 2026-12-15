@@ -24,6 +24,7 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | --- | --- |
 | `pp/data/youtube/` | YouTube Music client (InnerTube and NewPipeExtractor), search, playlist cache, stream proxy, and the download resolver. |
 | `pp/presentation/youtube/` | YouTube dashboard and YouTube playlist screens with their ViewModels. |
+| `pp/data/soundcloud/` and `test/data/soundcloud/` | SoundCloud via NewPipeExtractor: search, playlist, stream resolution, ids and errors. Foundation only, not wired in yet (see `SOUNDCLOUD_PLAN.md`). |
 | `pp/data/offline/OfflineAutoSaveManager.kt` | Keeps the songs a listener plays or favourites offline on their own, and trims the auto-saved ones. |
 | `pp/data/offline/OfflineTrackOrigin.kt` | Enum (`USER`, `FAVORITE`, `RECENT`) for why an offline file exists. `USER` files are never deleted automatically. |
 | `pp/data/model/SongSource.kt` | Source enum (local, YouTube, Navidrome, Jellyfin) behind the source badge. |
