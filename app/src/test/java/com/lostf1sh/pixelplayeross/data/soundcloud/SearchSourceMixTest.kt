@@ -41,7 +41,10 @@ class SearchSourceMixTest {
             val mixed = SearchSourceMix.interleave(sc, yt, query)
             assertThat(mixed).hasSize(24)
             assertThat(mixed.first()).startsWith("sc")
-            assertThat(maxRun(mixed)).isAtMost(3)
+            // The cap holds while both sources still have items: up to the moment one is used up.
+            // After that the other source legitimately fills the rest of the list.
+            val exhausted = minOf(mixed.indexOfLast { it.startsWith("sc") }, mixed.indexOfLast { it.startsWith("yt") })
+            assertThat(maxRun(mixed.take(exhausted + 1))).isAtMost(3)
             // Both sources show up near the top: no "all of one source first".
             assertThat(mixed.take(7).map { it.take(2) }.toSet()).containsExactly("yt", "sc")
         }
@@ -58,8 +61,9 @@ class SearchSourceMixTest {
     fun `no fixed rhythm consecutive runs differ and lengths vary`() {
         listOf("a", "b", "flume", "night", "variety", "z9").forEach { query ->
             val full = runs(SearchSourceMix.interleave(sc, yt, query))
-            // The last run can be cut short by the end of a list; every run before it is compared.
-            val body = full.dropLast(1)
+            // The run that uses up the first list is cut short and the last run is the other list's
+            // tail; every run before those two follows the rule.
+            val body = full.dropLast(2)
             body.zipWithNext().forEach { (x, y) -> assertThat(x).isNotEqualTo(y) }
             assertThat(body.toSet().size).isGreaterThan(1)
         }
