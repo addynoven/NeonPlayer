@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neon_lyrics_online_title">Extra lyrics sources</string>
+    <string name="neon_lyrics_provider_betterlyrics_subtitle">Word-synced lyrics. Tried before LRCLIB</string>
+    <string name="neon_lyrics_provider_simpmusic_subtitle">Community lyrics for YouTube songs. Tried before LRCLIB</string>
+    <string name="neon_lyrics_provider_kugou_subtitle">Large Chinese and Asian catalogue. Tried after LRCLIB</string>
+    <string name="neon_lyrics_provider_limusic_subtitle">Word-synced lyrics for YouTube songs. Tried after LRCLIB</string>
+    <string name="neon_lyrics_translate_title">Translate lyrics</string>
+    <string name="neon_lyrics_translate_subtitle">Adds a translation under each line when the song loads. Lines are sent to the translation service you pick. Use the translation switch in the lyrics menu to show or hide it</string>
+    <string name="neon_lyrics_translate_service_label">Translation service</string>
+    <string name="neon_lyrics_translate_service_desc">Neither service needs an account or key</string>
+    <string name="neon_lyrics_translate_service_google">Google Translate</string>
+    <string name="neon_lyrics_translate_service_deepl">DeepL (keyless)</string>
+    <string name="neon_lyrics_translate_target_label">Translate into</string>
+    <string name="neon_lyrics_translate_target_desc">Lyrics already in this language are left alone</string>
+    <string name="neon_lyrics_translate_target_device">Device language</string>
+    <string name="neon_lyrics_romanize_online_title">Romanize more scripts online</string>
+    <string name="neon_lyrics_romanize_online_subtitle">Asks Google to transliterate scripts the built-in romanizer lacks, such as Arabic, Thai and Greek</string>
+</resources>

@@ -34,6 +34,8 @@ object NeonSettings {
     fun init(context: Context) {
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         prefs = p
+        NeonLyricsSettings.init(p) // NEON: lyrics providers and translation
+        com.lostf1sh.pixelplayeross.data.network.lyrics.NeonLyricsTranslator.attach(context) // NEON: translation cache folder
         _hideJunkSounds.value = p.getBoolean(KEY_HIDE_JUNK, true)
         _rememberPosition.value = p.getBoolean(KEY_REMEMBER_POSITION, true)
         _incognito.value = p.getBoolean(KEY_INCOGNITO, false)

@@ -72,6 +72,10 @@ Upstream cannot conflict with these, so they are the safest place for new work.
 | `pp/presentation/youtube/home/` (`NeonHomeHost.kt`, `NeonOnlineHomeScreen.kt`, `NeonOnlineHomeComponents.kt`, `NeonYtDetailScreens.kt`, `NeonOnlineHomeViewModel.kt`) | Online Home in our Material 3 style, plus artist, album and browse pages that open inside the host (no new nav routes), and the Online / Library toggle. |
 | `app/src/main/res/values/strings_neon_home.xml`, `docs/NOTICE-metrolist.md` | Strings for the online Home; licence notice for Metrolist ports. |
 | `test/data/youtube/innertube/` and `app/src/test/resources/ytmusic/` | Parser and ranking tests, with real captured music.youtube.com responses (trimmed). |
+||||||| ee8c73816
+| `pp/data/network/lyrics/` (`ExternalLyricsProvider.kt`, `BetterLyricsProvider.kt`, `SimpMusicLyricsProvider.kt`, `KuGouLyricsProvider.kt`, `LimusicLyricsProvider.kt`, `NeonExternalLyrics.kt`, `LyricsTranslationClient.kt`, `NeonLyricsTranslator.kt`) | Lyrics sources ported from Metrolist (GPL-3.0, see [`NOTICE-metrolist.md`](NOTICE-metrolist.md)) and lyrics translation. New files in an upstream folder. `NeonExternalLyrics` runs the enabled sources and `NeonLyricsTranslator` adds translation and online romanization to the loaded lyrics. |
+| `pp/data/neon/NeonLyricsSettings.kt`, `pp/presentation/neon/NeonLyricsSettingsItems.kt`, `app/src/main/res/values/strings_neon_lyrics.xml` | Lyrics settings: source switches, translation switch, service, target language, online romanization. Same `neon_settings` file as `NeonSettings`. |
+| `test/data/network/lyrics/` (`LyricsProvidersTest.kt`, `LyricsTranslationTest.kt`) and `app/src/test/resources/lyrics/` | Tests for the lyrics sources and translation. Samples for BetterLyrics, KuGou, Google Translate and DeepL are captured from the live services. The SimpMusic and Limusic samples are hand-written from Metrolist's parser, because SimpMusic answered 403 and Limusic 404 from the capture machine. |
 
 ## 2. Upstream files we edit
 
@@ -142,6 +146,10 @@ marks the files `UPSTREAM_SYNC.md` lists as edited by both sides, so a conflict 
 | `data/service/MusicService.kt` | 5 | NEON: injects `ResumeTracker` and calls it from `onIsPlayingChanged`, `onMediaItemTransition` and `publishMediaSessionPlayer`. |
 | `data/listenbrainz/ScrobbleManager.kt` | 2 | NEON: incognito gate in `onSessionFinalized` and `onPlayingNow`. |
 | `data/repository/MusicRepositoryImpl.kt` | 1 | NEON: incognito gate in `addSearchHistoryItem`. |
+| `data/repository/LyricsRepositoryImpl.kt` | 5 | NEON: BetterLyrics and SimpMusic run before LRCLIB (hook at the top of `fetchLyricsFromAPI`), KuGou and Limusic after it (the `fetchFromApi` lambda in `getLyrics`). |
+| `presentation/viewmodel/LyricsStateHolder.kt` | 3 | NEON: after the lyrics load, `NeonLyricsTranslator.enrich` adds translation and online romanization and publishes the result again. |
+| `presentation/screens/LyricsSettingsScreen.kt` | 3 | NEON: one `item` that draws `NeonLyricsSettingsSection()`. |
+| `data/neon/NeonSettings.kt` (ours) | 2 | Calls `NeonLyricsSettings.init` and `NeonLyricsTranslator.attach`. |
 | `presentation/viewmodel/ListeningStatsTracker.kt` | 1 | NEON: incognito gate on the history and stats write (condition of the `listened >= MIN_SESSION_LISTEN_MS` block). |
 | `MainActivity.kt` | 3 | NEON: draws `NeonIncognitoBadge()` over the app content. |
 | `presentation/screens/HomeScreen.kt` | 4 | NEON: one `item` at the end of the Home list that shows `NeonLocalHomeShelves`. |

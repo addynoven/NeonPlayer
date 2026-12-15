@@ -132,6 +132,9 @@ class LyricsStateHolder @Inject constructor(
 
             if (pendingLoad === request) pendingLoad = null
             loadCallback?.onLyricsLoaded(targetSongId, fetchedLyrics)
+            // NEON: machine translation / online romanization, shown as soon as it is ready
+            com.lostf1sh.pixelplayeross.data.network.lyrics.NeonLyricsTranslator.enrich(fetchedLyrics)
+                ?.let { loadCallback?.onLyricsLoaded(targetSongId, it) }
         }
     }
 
