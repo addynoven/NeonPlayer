@@ -1,14 +1,18 @@
 name: Build debug APK
 
-# Compiles the app on every push to main and on pull requests, so a bad upstream merge
-# is caught by the compiler instead of by your phone. The APK is attached as an
-# artifact you can download and install directly.
+# FROZEN ON PURPOSE (owner decision 2026-12-15): CI builds only on release
+# (release.yml), not on every push or pull request. This workflow now runs only
+# by hand (Actions -> Build debug APK -> Run workflow) and when upstream-sync.yml
+# dispatches it for the sync branch.
+# To bring per-push CI back, replace `on:` with:
+#   on:
+#     push:
+#       branches: [main]
+#       paths-ignore: ["docs/**", "**.md"]
+#     pull_request:
+#       paths-ignore: ["docs/**", "**.md"]
+#     workflow_dispatch:
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["docs/**", "**.md"]
-  pull_request:
-    paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
 
 permissions:

@@ -127,7 +127,7 @@ Upstream's `.github/workflows` run on their secrets (Play Store publishing, GitL
 mirror, nightly release keystore, PR builds signed with `CI_KEYSTORE_B64`), so they
 cannot pass here. We ship two instead:
 
-- `build-apk.yml` - compiles on push to `main` and on pull requests, uploads a debug APK.
+- `build-apk.yml` - compiles and uploads a debug APK. Frozen to manual runs (and the upstream-sync dispatch) since 2026-12-15; see the header of the file to re-enable per-push builds.
 - `upstream-sync.yml` - weekly merge pull request.
 
 If a future merge re-adds `alpha-release.yml`, `gitlab-mirror.yml`, `claude.yml`,
